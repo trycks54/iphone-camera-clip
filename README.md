@@ -11,7 +11,7 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
 - In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
-- In Aura Browser, a remote trigger appears when a paired App Clip is showing a full-screen photo. With multiple peers, choose the target App Clip before triggering it.
+- In Aura Browser, either physical volume button remotely triggers the selected connected App Clip while its full-screen photo is open. The on-screen remote trigger remains available too.
 - Glitch delay and duration are adjustable with the hidden timing settings and persist on the device.
 - Adjusts the camera layout to the available screen size and orientation.
 
@@ -23,7 +23,7 @@ The camera requires a secure HTTPS origin. Open the live app above on an iPhone,
 
 On launch, the page requests camera access first. When running as an allowed AuraClip page, it then checks Aura's Bluetooth state to trigger the iOS Bluetooth permission request. This state check does not scan for or pair with devices.
 
-The volume trigger requires Aura 1.9 or later. The close helper uses Aura's Bluetooth bridge; Bluetooth must be enabled and allowed for the App Clip to close. If permission is denied or Bluetooth is unavailable, AuraKit may be unable to close the App Clip. Outside AuraClip, the hardware volume trigger is unavailable.
+AuraKit's volume-button API requires Aura 1.9 or later and the page to stay on screen. In the App Clip, iOS may show the volume indicator and change the volume while listening. The remote trigger uses the Aura Bluetooth link; both pages must remain open and connected, and Bluetooth must be enabled and allowed for the App Clip to close after its glitch.
 
 ### Remote trigger between different Aura users
 

@@ -141,7 +141,7 @@
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
-    let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false;
+    let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
     const readGlitchSetting = (key, fallback, min, max) => {
@@ -153,8 +153,8 @@
       duration:readGlitchSetting('camera-glitch-duration',2.7,.2,15)
     };
     let zoomLevel = 1;
-    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; publishRemotePhotoState(); prepareGlitchAudio(); armPhotoVolumeTrigger(); }
-    function showCamera() { clearTimeout(volumeTriggerDelayTimer); clearTimeout(glitchCloseTimer); volumeTriggerDelayTimer=null; glitchCloseTimer=null; document.body.classList.remove('photo-preview','volume-glitch'); still.style.display='none'; video.classList.remove('hidden'); volumeWatcher?.stop(); volumeWatcher=null; volumeQuitPending=false; publishRemotePhotoState(); }
+    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; publishRemotePhotoState(); prepareGlitchAudio(); syncVolumeTrigger(); }
+    function showCamera() { clearTimeout(volumeTriggerDelayTimer); clearTimeout(glitchCloseTimer); volumeTriggerDelayTimer=null; glitchCloseTimer=null; document.body.classList.remove('photo-preview','volume-glitch'); still.style.display='none'; video.classList.remove('hidden'); volumeQuitPending=false; publishRemotePhotoState(); syncVolumeTrigger(); }
     function openSecretSettings() {
       document.querySelector('#glitchDelay').value=glitchSettings.delay;
       document.querySelector('#glitchDuration').value=glitchSettings.duration;
@@ -210,6 +210,7 @@
       remotePhotoOpen=selectedIsReady;
       button.disabled=!(connected&&selectedIsReady);
       label.textContent=!connected?'Waiting for App Clip':selectedIsReady?'Photo ready':remotePeers.size?'Open a photo on selected App Clip':'Waiting for App Clip';
+      syncVolumeTrigger();
     }
     function beginGlitchSequence() {
       if(volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
@@ -242,15 +243,25 @@
         updateRemoteControl();
       } catch(error) { console.warn('Aura peer link is unavailable:',error.message); updateRemoteControl(); }
     }
-    async function armPhotoVolumeTrigger() {
-      if(volumeWatcher || volumeQuitPending || !window.AuraKit) return;
+    async function triggerRemoteAppClip() {
+      if(!auraLink?.connected||!remotePhotoOpen||!remotePeerId) return;
+      try { await auraLink.send('remote-trigger',{requestedAt:Date.now()},{to:remotePeerId}); }
+      catch(error) { console.warn('Unable to send remote trigger:',error.message); }
+    }
+    async function syncVolumeTrigger() {
+      if(!window.AuraKit) return;
+      const env=auraEnvironment||await AuraKit.ready();
+      const photoOpen=document.body.classList.contains('photo-preview');
+      const shouldWatch=!!env.available&&!!env.caps?.volumeButtons&&(env.appClip?photoOpen:env.browser&&remotePhotoOpen);
+      if(!shouldWatch) { volumeWatcher?.stop(); volumeWatcher=null; return; }
+      if(volumeWatcher||volumeWatchPending||volumeQuitPending) return;
+      volumeWatchPending=true;
       try {
-        const env=await AuraKit.ready();
-        if(!env.available || !env.appClip || !env.caps?.volumeButtons || !document.body.classList.contains('photo-preview')) return;
-        const watcher=await AuraKit.volumeButtons.watch(beginGlitchSequence,{keepVolume:true});
-        if(document.body.classList.contains('photo-preview')) volumeWatcher=watcher;
-        else watcher.stop();
+        const watcher=await AuraKit.volumeButtons.watch(()=>{ if(env.appClip) beginGlitchSequence(); else triggerRemoteAppClip(); },{keepVolume:true});
+        const stillNeeded=env.appClip?document.body.classList.contains('photo-preview'):!!remotePhotoOpen;
+        if(stillNeeded&&!volumeQuitPending) volumeWatcher=watcher; else watcher.stop();
       } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
+      finally { volumeWatchPending=false; }
     }
     async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
@@ -298,11 +309,7 @@
     document.querySelector('#saveGlitchSettings').onclick=()=>closeSecretSettings(true);
     document.querySelector('#secretSettings').addEventListener('click',event=>{ if(event.target===event.currentTarget) closeSecretSettings(true); });
     document.addEventListener('keydown',event=>{ if(event.key==='Escape') closeSecretSettings(true); });
-    document.querySelector('#triggerRemote').onclick=async()=>{
-      if(!auraLink?.connected||!remotePhotoOpen) return;
-      try { await auraLink.send('remote-trigger',{requestedAt:Date.now()},{to:remotePeerId}); }
-      catch(error) { console.warn('Unable to send remote trigger:',error.message); }
-    };
+    document.querySelector('#triggerRemote').onclick=triggerRemoteAppClip;
     document.querySelector('#remotePeer').onchange=event=>{ remotePeerId=event.currentTarget.value||null; updateRemoteControl(); };
     document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
     still.addEventListener('touchstart',event=>{ if(document.body.classList.contains('photo-preview')) previewTouchY=event.touches[0]?.clientY ?? null; },{passive:true});

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01
+
+### Added
+
+- Aura Browser remote trigger for a connected App Clip while its latest photo is open full-screen. The browser can select a specific App Clip when multiple peers are connected; use the same `?room=` value on both devices to connect different Aura users.
+
 ## 2026-11-30
 
 ### Added
@@ -20,4 +26,3 @@
 
 - API endpoint setup prompt, upload progress prompt, and success prompt.
 - The upper-right App Clip badge, decorative green dot, full-screen photo close button, and Save to Photos button.
-

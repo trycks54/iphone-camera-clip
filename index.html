@@ -15,6 +15,10 @@
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
+    body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) 7; filter:contrast(1.5) saturate(1.8); }
+    body.volume-glitch::before { content:"";position:fixed;z-index:99;inset:0;pointer-events:none;mix-blend-mode:screen;background:repeating-linear-gradient(transparent 0 3px,#ffffff38 4px,transparent 5px),linear-gradient(90deg,#ff003766,transparent 38%,#00eaff66);animation:volume-noise .09s steps(2,end) 8; }
+    @keyframes volume-screen-glitch { 0%,100% { transform:translate(0);filter:none; } 20% { transform:translate(-7px,1px);filter:hue-rotate(75deg) saturate(2); } 40% { transform:translate(8px,-2px);clip-path:inset(12% 0 70% 0); } 60% { transform:translate(-5px,2px);clip-path:inset(48% 0 35% 0);filter:invert(.65); } 80% { transform:translate(5px,0);filter:hue-rotate(-65deg) contrast(1.7); } }
+    @keyframes volume-noise { 0%,100% { opacity:0; } 25% { opacity:.95; transform:translateX(5px); } 50% { opacity:.25; transform:translateX(-7px); } 75% { opacity:.8; transform:translateX(3px); } }
     .shade { position:absolute; z-index:1; inset:0; pointer-events:none; background:linear-gradient(180deg,#0003,transparent 23%,transparent 76%,#0008); }
     .grid { position:absolute; z-index:2; left:0; right:0; top:7.4svh; bottom:10.5svh; pointer-events:none; opacity:1; transition:opacity .18s; }
     .grid.off { opacity:0; }
@@ -98,6 +102,7 @@
     </footer>
     <input id="filePicker" class="hidden" type="file" accept="image/*" capture="environment">
   </main>
+  <script src="https://cdn.jsdelivr.net/gh/splitter77/aura_framework@d940110cf802cbec2339a5976a1dad3cb83d17de/aurakit.js"></script>
   <script>
     const video = document.querySelector('#viewfinder');
     const still = document.querySelector('#still');
@@ -106,10 +111,29 @@
     let stream = null, facing = 'environment', latestUrl = null, latestBlob = null;
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
-    let previewTouchY = null;
+    let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false;
     let zoomLevel = 1;
-    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; }
-    function showCamera() { document.body.classList.remove('photo-preview'); still.style.display='none'; video.classList.remove('hidden'); }
+    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; armPhotoVolumeTrigger(); }
+    function showCamera() { document.body.classList.remove('photo-preview','volume-glitch'); still.style.display='none'; video.classList.remove('hidden'); volumeWatcher?.stop(); volumeWatcher=null; volumeQuitPending=false; }
+    async function armPhotoVolumeTrigger() {
+      if(volumeWatcher || volumeQuitPending || !window.AuraKit) return;
+      try {
+        const env=await AuraKit.ready();
+        if(!env.available || !env.appClip || !env.caps?.volumeButtons || !document.body.classList.contains('photo-preview')) return;
+        const watcher=await AuraKit.volumeButtons.watch(async()=>{
+          if(volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
+          volumeQuitPending=true;
+          document.body.classList.add('volume-glitch');
+          volumeWatcher?.stop(); volumeWatcher=null;
+          setTimeout(async()=>{
+            try { await AuraKit.quitAppClip(); }
+            catch(error) { document.body.classList.remove('volume-glitch'); volumeQuitPending=false; console.warn('AuraClip could not close from the volume trigger:',error.message); }
+          },720);
+        },{keepVolume:true});
+        if(document.body.classList.contains('photo-preview')) volumeWatcher=watcher;
+        else watcher.stop();
+      } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
+    }
     async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {

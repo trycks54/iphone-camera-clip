@@ -156,7 +156,7 @@
         const headers={}; if(cfg.token) headers.Authorization=`Bearer ${cfg.token}`;
         const response=await fetch(cfg.endpoint,{method:cfg.method,headers,body:form});
         if(!response.ok) throw new Error(`API returned ${response.status}`);
-        status('Photo sent successfully','ok');
+        // Upload runs quietly on success; show only actionable failures.
       } catch(e) { status(`Upload failed · ${e.message || 'check endpoint and CORS'}`, 'error'); }
     }
     function capture() {

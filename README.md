@@ -12,5 +12,4 @@ Open the gear button, set an HTTPS API endpoint, and save it. Each capture is se
 
 ## GitHub Pages
 
-This static site can be published from the repository root with GitHub Pages. The workflow will deploy every push to `main`.
-
+The repository is published from the `main` branch root with GitHub Pages. Push updates to `main` are deployed automatically.

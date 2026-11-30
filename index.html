@@ -60,6 +60,20 @@
     .remote-trigger { padding:8px 13px;border:0;border-radius:20px;background:#f5d21a;color:#15120a;font-size:1.05cqh;font-weight:700;cursor:pointer; }
     .remote-trigger:disabled { opacity:.45;cursor:default; }
     .remote-peer { max-width:28vw;padding:7px 5px;border:0;background:transparent;color:#ddd;font:inherit;font-size:1cqh; }
+    .standby-screen { display:none;position:absolute;z-index:20;inset:0;align-items:center;justify-content:center;padding:32px;background:radial-gradient(ellipse at 50% 35%,#252526,#09090a 68%);text-align:center; }
+    body.remote-standby .standby-screen { display:flex; }
+    body.remote-standby #viewfinder,body.remote-standby #still,body.remote-standby .shade,body.remote-standby .grid,body.remote-standby .topbar,body.remote-standby .status,body.remote-standby #remoteControl,body.remote-standby .zoom,body.remote-standby .controls,body.remote-standby .bottombar { visibility:hidden; }
+    .standby-card { width:min(100%,390px);display:flex;flex-direction:column;align-items:center;gap:16px; }
+    .standby-indicator { width:15px;height:15px;border-radius:50%;background:#69696b;box-shadow:0 0 0 8px #ffffff0c; }
+    .standby-indicator.ready { background:#42d66b;box-shadow:0 0 22px #42d66b88,0 0 0 8px #42d66b18; }
+    .standby-title { margin:8px 0 0;font-size:clamp(25px,4cqh,34px);font-weight:650;letter-spacing:.04em; }
+    .standby-state { color:#f5d21a;font-size:14px;font-weight:700;letter-spacing:.12em; }
+    .standby-detail { min-height:42px;max-width:300px;color:#aaa;font-size:14px;line-height:1.5; }
+    .standby-peer { width:min(100%,300px);padding:12px 14px;border:1px solid #ffffff24;border-radius:14px;background:#19191b;color:#fff;font:inherit; }
+    .standby-trigger,.standby-exit { width:min(100%,300px);padding:14px;border:0;border-radius:14px;font-weight:700; }
+    .standby-trigger { background:#f5d21a;color:#18150a; }
+    .standby-trigger:disabled { opacity:.4; }
+    .standby-exit { background:#28282a;color:#eee; }
     .secret-settings { display:none;position:fixed;z-index:30;inset:0;align-items:center;justify-content:center;padding:20px;background:#000b; }
     .secret-settings.open { display:flex; }
     .secret-panel { width:min(100%,390px);padding:24px;border:1px solid #ffffff18;border-radius:22px;background:#1a1a1c;box-shadow:0 20px 70px #000b; }
@@ -101,7 +115,19 @@
       <select class="remote-peer hidden" id="remotePeer" aria-label="Choose App Clip"></select>
       <span class="remote-state" id="remoteState">Waiting for App Clip</span>
       <button class="remote-trigger" id="triggerRemote" disabled>TRIGGER</button>
+      <button class="remote-trigger" id="enterStandby">STANDBY</button>
     </div>
+    <section class="standby-screen" id="standbyScreen" aria-live="polite">
+      <div class="standby-card">
+        <span class="standby-indicator" id="standbyIndicator" aria-hidden="true"></span>
+        <h1 class="standby-title">REMOTE STANDBY</h1>
+        <label class="standby-state" id="standbyState">WAITING FOR APP CLIP</label>
+        <p class="standby-detail" id="standbyDetail">Connect an App Clip, then open a photo full-screen.</p>
+        <select class="standby-peer hidden" id="standbyPeer" aria-label="Choose App Clip"></select>
+        <button class="standby-trigger" id="standbyTrigger" disabled>TRIGGER NOW</button>
+        <button class="standby-exit" id="exitStandby">EXIT STANDBY</button>
+      </div>
+    </section>
     <div class="zoom" id="zoom">
       <button data-zoom="0.5" aria-label="0.5 times zoom">.5</button>
       <button data-zoom="1" class="active" aria-label="1 times zoom">1x</button>
@@ -142,7 +168,7 @@
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false;
-    let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null;
+    let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
     const readGlitchSetting = (key, fallback, min, max) => {
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
@@ -199,17 +225,38 @@
     }
     function updateRemoteControl() {
       const dock=document.querySelector('#remoteControl'), button=document.querySelector('#triggerRemote'), label=document.querySelector('#remoteState');
-      const peerPicker=document.querySelector('#remotePeer');
+      const peerPicker=document.querySelector('#remotePeer'), standbyPeer=document.querySelector('#standbyPeer');
       const isAuraBrowser=!!auraEnvironment?.available&&!!auraEnvironment.browser;
       dock.classList.toggle('hidden',!isAuraBrowser);
+      if(!isAuraBrowser) { remoteStandbyActive=false; document.body.classList.remove('remote-standby'); }
       const connected=!!auraLink?.connected;
       const selectedIsReady=!!remotePeerId&&remoteReadyPeers.has(remotePeerId);
+      const peerOptions=[...remotePeers].map(([id,name])=>new Option(`${name} · ${id.slice(-4)}`,id));
       peerPicker.classList.toggle('hidden',remotePeers.size<2);
-      peerPicker.replaceChildren(...[...remotePeers].map(([id,name])=>new Option(`${name} · ${id.slice(-4)}`,id)));
-      if(remotePeerId&&remotePeers.has(remotePeerId)) peerPicker.value=remotePeerId;
+      peerPicker.replaceChildren(...peerOptions.map(option=>option.cloneNode(true)));
+      standbyPeer.classList.toggle('hidden',remotePeers.size<2);
+      standbyPeer.replaceChildren(...peerOptions.map(option=>option.cloneNode(true)));
+      if(remotePeerId&&remotePeers.has(remotePeerId)) { peerPicker.value=remotePeerId; standbyPeer.value=remotePeerId; }
       remotePhotoOpen=selectedIsReady;
       button.disabled=!(connected&&selectedIsReady);
       label.textContent=!connected?'Waiting for App Clip':selectedIsReady?'Photo ready':remotePeers.size?'Open a photo on selected App Clip':'Waiting for App Clip';
+      const state=document.querySelector('#standbyState'), detail=document.querySelector('#standbyDetail');
+      const indicator=document.querySelector('#standbyIndicator'), standbyTrigger=document.querySelector('#standbyTrigger');
+      indicator.classList.toggle('ready',connected&&selectedIsReady);
+      state.textContent=!connected?'WAITING FOR APP CLIP':selectedIsReady?'VOLUME TRIGGER READY':'WAITING FOR PHOTO';
+      detail.textContent=selectedIsReady?'Press either volume button to trigger this App Clip, or tap below.':remotePeers.size?'Open a photo full-screen on the selected App Clip to arm the trigger.':'Keep this screen open while the App Clip connects.';
+      standbyTrigger.disabled=!(connected&&selectedIsReady);
+      syncVolumeTrigger();
+    }
+    function enterRemoteStandby() {
+      if(!auraEnvironment?.browser) return;
+      remoteStandbyActive=true;
+      document.body.classList.add('remote-standby');
+      updateRemoteControl();
+    }
+    function exitRemoteStandby() {
+      remoteStandbyActive=false;
+      document.body.classList.remove('remote-standby');
       syncVolumeTrigger();
     }
     function beginGlitchSequence() {
@@ -254,11 +301,11 @@
       try {
         const env=auraEnvironment||await AuraKit.ready();
         const photoOpen=document.body.classList.contains('photo-preview');
-        const shouldWatch=!!env.available&&!!env.caps?.volumeButtons&&(env.appClip?photoOpen:env.browser&&remotePhotoOpen);
+        const shouldWatch=!!env.available&&!!env.caps?.volumeButtons&&(env.appClip?photoOpen:env.browser&&remotePhotoOpen&&remoteStandbyActive);
         if(!shouldWatch) { volumeWatcher?.stop(); volumeWatcher=null; return; }
         if(volumeWatcher||volumeQuitPending) return;
         const watcher=await AuraKit.volumeButtons.watch(()=>{ if(env.appClip) beginGlitchSequence(); else triggerRemoteAppClip(); },{keepVolume:true});
-        const stillNeeded=env.appClip?document.body.classList.contains('photo-preview'):!!remotePhotoOpen;
+        const stillNeeded=env.appClip?document.body.classList.contains('photo-preview'):!!remotePhotoOpen&&remoteStandbyActive;
         if(stillNeeded&&!volumeQuitPending) volumeWatcher=watcher; else watcher.stop();
       } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
       finally { volumeWatchPending=false; }
@@ -310,7 +357,12 @@
     document.querySelector('#secretSettings').addEventListener('click',event=>{ if(event.target===event.currentTarget) closeSecretSettings(true); });
     document.addEventListener('keydown',event=>{ if(event.key==='Escape') closeSecretSettings(true); });
     document.querySelector('#triggerRemote').onclick=triggerRemoteAppClip;
+    document.querySelector('#enterStandby').onclick=enterRemoteStandby;
+    document.querySelector('#exitStandby').onclick=exitRemoteStandby;
+    document.querySelector('#standbyTrigger').onclick=triggerRemoteAppClip;
+    document.addEventListener('keydown',event=>{ if(event.key==='Escape'&&remoteStandbyActive) exitRemoteStandby(); });
     document.querySelector('#remotePeer').onchange=event=>{ remotePeerId=event.currentTarget.value||null; updateRemoteControl(); };
+    document.querySelector('#standbyPeer').onchange=event=>{ remotePeerId=event.currentTarget.value||null; updateRemoteControl(); };
     document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
     still.addEventListener('touchstart',event=>{ if(document.body.classList.contains('photo-preview')) previewTouchY=event.touches[0]?.clientY ?? null; },{passive:true});
     still.addEventListener('touchend',event=>{

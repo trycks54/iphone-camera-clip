@@ -15,8 +15,8 @@
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
-    body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) 7; filter:contrast(1.5) saturate(1.8); }
-    body.volume-glitch::before { content:"";position:fixed;z-index:99;inset:0;pointer-events:none;mix-blend-mode:screen;background:repeating-linear-gradient(transparent 0 3px,#ffffff38 4px,transparent 5px),linear-gradient(90deg,#ff003766,transparent 38%,#00eaff66);animation:volume-noise .09s steps(2,end) 8; }
+    body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) 27; filter:contrast(1.5) saturate(1.8); }
+    body.volume-glitch::before { content:"";position:fixed;z-index:99;inset:0;pointer-events:none;mix-blend-mode:screen;background:repeating-linear-gradient(transparent 0 3px,#ffffff38 4px,transparent 5px),linear-gradient(90deg,#ff003766,transparent 38%,#00eaff66);animation:volume-noise .09s steps(2,end) 30; }
     @keyframes volume-screen-glitch { 0%,100% { transform:translate(0);filter:none; } 20% { transform:translate(-7px,1px);filter:hue-rotate(75deg) saturate(2); } 40% { transform:translate(8px,-2px);clip-path:inset(12% 0 70% 0); } 60% { transform:translate(-5px,2px);clip-path:inset(48% 0 35% 0);filter:invert(.65); } 80% { transform:translate(5px,0);filter:hue-rotate(-65deg) contrast(1.7); } }
     @keyframes volume-noise { 0%,100% { opacity:0; } 25% { opacity:.95; transform:translateX(5px); } 50% { opacity:.25; transform:translateX(-7px); } 75% { opacity:.8; transform:translateX(3px); } }
     .shade { position:absolute; z-index:1; inset:0; pointer-events:none; background:linear-gradient(180deg,#0003,transparent 23%,transparent 76%,#0008); }
@@ -111,10 +111,31 @@
     let stream = null, facing = 'environment', latestUrl = null, latestBlob = null;
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
-    let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false;
+    let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let zoomLevel = 1;
-    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; armPhotoVolumeTrigger(); }
+    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; prepareGlitchAudio(); armPhotoVolumeTrigger(); }
     function showCamera() { document.body.classList.remove('photo-preview','volume-glitch'); still.style.display='none'; video.classList.remove('hidden'); volumeWatcher?.stop(); volumeWatcher=null; volumeQuitPending=false; }
+    function prepareGlitchAudio() {
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass) return;
+      try { glitchAudioContext ||= new AudioContextClass(); if(glitchAudioContext.state==='suspended') glitchAudioContext.resume().catch(()=>{}); }
+      catch { /* Audio is optional on browsers without Web Audio support. */ }
+    }
+    function playGlitchSound() {
+      prepareGlitchAudio();
+      const ctx=glitchAudioContext;
+      if(!ctx) return;
+      const duration=2.7, start=ctx.currentTime, samples=Math.floor(ctx.sampleRate*duration);
+      const buffer=ctx.createBuffer(1,samples,ctx.sampleRate), data=buffer.getChannelData(0), chunk=Math.max(1,Math.floor(ctx.sampleRate*.035));
+      for(let i=0;i<samples;i++) data[i]=Math.floor(i/chunk)%8<3 || Math.random()>.72 ? (Math.random()*2-1) : 0;
+      const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+      source.buffer=buffer; filter.type='bandpass'; filter.Q.value=.8;
+      filter.frequency.setValueAtTime(900,start);
+      for(let t=.08;t<duration;t+=.08) filter.frequency.setValueAtTime(350+Math.random()*2600,start+t);
+      gain.gain.setValueAtTime(.0001,start); gain.gain.linearRampToValueAtTime(.13,start+.025); gain.gain.setValueAtTime(.13,start+duration-.12); gain.gain.linearRampToValueAtTime(.0001,start+duration);
+      source.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration);
+    }
     async function armPhotoVolumeTrigger() {
       if(volumeWatcher || volumeQuitPending || !window.AuraKit) return;
       try {
@@ -124,11 +145,9 @@
           if(volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
           volumeQuitPending=true;
           document.body.classList.add('volume-glitch');
+          playGlitchSound();
           volumeWatcher?.stop(); volumeWatcher=null;
-          setTimeout(async()=>{
-            try { await AuraKit.quitAppClip(); }
-            catch(error) { document.body.classList.remove('volume-glitch'); volumeQuitPending=false; console.warn('AuraClip could not close from the volume trigger:',error.message); }
-          },720);
+          setTimeout(()=>{ showCamera(); },2720);
         },{keepVolume:true});
         if(document.body.classList.contains('photo-preview')) volumeWatcher=watcher;
         else watcher.stop();

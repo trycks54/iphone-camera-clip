@@ -215,8 +215,16 @@
       document.querySelectorAll('.modes [data-mode]').forEach(mode=>mode.classList.toggle('active',mode===item));
     });
     filePicker.onchange=()=>{ const file=filePicker.files?.[0]; if(file){ if(latestUrl) URL.revokeObjectURL(latestUrl); latestBlob=file; latestUrl=URL.createObjectURL(file); showPhoto(latestUrl); upload(file,file.name); } };
-    if(!navigator.mediaDevices?.getUserMedia) status('Open this page over HTTPS to use the camera','error');
-    else startCamera();
+    async function requestLaunchPermissions() {
+      if(!navigator.mediaDevices?.getUserMedia) status('Open this page over HTTPS to use the camera','error');
+      else await startCamera();
+      if(!window.AuraKit) return;
+      try {
+        const env=await AuraKit.ready();
+        if(env.available && env.appClip) await AuraKit.ble.state();
+      } catch(error) { console.warn('Aura Bluetooth permission is unavailable:',error.message); }
+    }
+    requestLaunchPermissions();
     window.addEventListener('pagehide',()=>stream?.getTracks().forEach(track=>track.stop()));
   </script>
 </body>

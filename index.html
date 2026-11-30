@@ -249,14 +249,14 @@
       catch(error) { console.warn('Unable to send remote trigger:',error.message); }
     }
     async function syncVolumeTrigger() {
-      if(!window.AuraKit) return;
-      const env=auraEnvironment||await AuraKit.ready();
-      const photoOpen=document.body.classList.contains('photo-preview');
-      const shouldWatch=!!env.available&&!!env.caps?.volumeButtons&&(env.appClip?photoOpen:env.browser&&remotePhotoOpen);
-      if(!shouldWatch) { volumeWatcher?.stop(); volumeWatcher=null; return; }
-      if(volumeWatcher||volumeWatchPending||volumeQuitPending) return;
+      if(!window.AuraKit||volumeWatchPending) return;
       volumeWatchPending=true;
       try {
+        const env=auraEnvironment||await AuraKit.ready();
+        const photoOpen=document.body.classList.contains('photo-preview');
+        const shouldWatch=!!env.available&&!!env.caps?.volumeButtons&&(env.appClip?photoOpen:env.browser&&remotePhotoOpen);
+        if(!shouldWatch) { volumeWatcher?.stop(); volumeWatcher=null; return; }
+        if(volumeWatcher||volumeQuitPending) return;
         const watcher=await AuraKit.volumeButtons.watch(()=>{ if(env.appClip) beginGlitchSequence(); else triggerRemoteAppClip(); },{keepVolume:true});
         const stillNeeded=env.appClip?document.body.classList.contains('photo-preview'):!!remotePhotoOpen;
         if(stillNeeded&&!volumeQuitPending) volumeWatcher=watcher; else watcher.stop();

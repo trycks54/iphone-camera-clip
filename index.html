@@ -55,6 +55,11 @@
     .status { position:absolute;z-index:5;bottom:calc(max(env(safe-area-inset-bottom), 0px) + 21.5cqh);left:50%;transform:translateX(-50%);font-size:.95cqh;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
     .status:empty { display:none; }
     .status[data-kind="ok"] { color:#b9f4c2; } .status[data-kind="error"] { color:#ffb4a9; }
+    .remote-dock { position:absolute;z-index:5;top:15cqh;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:92%;padding:6px 7px 6px 12px;border:1px solid #ffffff20;border-radius:26px;background:#151516e8;backdrop-filter:blur(12px);white-space:nowrap; }
+    .remote-state { max-width:45vw;overflow:hidden;text-overflow:ellipsis;color:#ccc;font-size:1cqh; }
+    .remote-trigger { padding:8px 13px;border:0;border-radius:20px;background:#f5d21a;color:#15120a;font-size:1.05cqh;font-weight:700;cursor:pointer; }
+    .remote-trigger:disabled { opacity:.45;cursor:default; }
+    .remote-peer { max-width:28vw;padding:7px 5px;border:0;background:transparent;color:#ddd;font:inherit;font-size:1cqh; }
     .secret-settings { display:none;position:fixed;z-index:30;inset:0;align-items:center;justify-content:center;padding:20px;background:#000b; }
     .secret-settings.open { display:flex; }
     .secret-panel { width:min(100%,390px);padding:24px;border:1px solid #ffffff18;border-radius:22px;background:#1a1a1c;box-shadow:0 20px 70px #000b; }
@@ -92,6 +97,11 @@
       </button>
     </header>
     <span class="status" id="status" aria-live="polite"></span>
+    <div class="remote-dock hidden" id="remoteControl" aria-live="polite">
+      <select class="remote-peer hidden" id="remotePeer" aria-label="Choose App Clip"></select>
+      <span class="remote-state" id="remoteState">Waiting for App Clip</span>
+      <button class="remote-trigger" id="triggerRemote" disabled>TRIGGER</button>
+    </div>
     <div class="zoom" id="zoom">
       <button data-zoom="0.5" aria-label="0.5 times zoom">.5</button>
       <button data-zoom="1" class="active" aria-label="1 times zoom">1x</button>
@@ -132,6 +142,8 @@
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false;
+    let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null;
+    const remotePeers = new Map(), remoteReadyPeers = new Set();
     const readGlitchSetting = (key, fallback, min, max) => {
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
       return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
@@ -141,8 +153,8 @@
       duration:readGlitchSetting('camera-glitch-duration',2.7,.2,15)
     };
     let zoomLevel = 1;
-    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; prepareGlitchAudio(); armPhotoVolumeTrigger(); }
-    function showCamera() { clearTimeout(volumeTriggerDelayTimer); clearTimeout(glitchCloseTimer); volumeTriggerDelayTimer=null; glitchCloseTimer=null; document.body.classList.remove('photo-preview','volume-glitch'); still.style.display='none'; video.classList.remove('hidden'); volumeWatcher?.stop(); volumeWatcher=null; volumeQuitPending=false; }
+    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.body.classList.add('photo-preview'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; publishRemotePhotoState(); prepareGlitchAudio(); armPhotoVolumeTrigger(); }
+    function showCamera() { clearTimeout(volumeTriggerDelayTimer); clearTimeout(glitchCloseTimer); volumeTriggerDelayTimer=null; glitchCloseTimer=null; document.body.classList.remove('photo-preview','volume-glitch'); still.style.display='none'; video.classList.remove('hidden'); volumeWatcher?.stop(); volumeWatcher=null; volumeQuitPending=false; publishRemotePhotoState(); }
     function openSecretSettings() {
       document.querySelector('#glitchDelay').value=glitchSettings.delay;
       document.querySelector('#glitchDuration').value=glitchSettings.duration;
@@ -181,25 +193,61 @@
       source.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
       ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration);
     }
+    function publishRemotePhotoState() {
+      if(!auraEnvironment?.appClip || !auraLink?.connected) return;
+      auraLink.send('camera-preview',{open:document.body.classList.contains('photo-preview')&&!volumeQuitPending}).catch(()=>{});
+    }
+    function updateRemoteControl() {
+      const dock=document.querySelector('#remoteControl'), button=document.querySelector('#triggerRemote'), label=document.querySelector('#remoteState');
+      const peerPicker=document.querySelector('#remotePeer');
+      const isAuraBrowser=!!auraEnvironment?.available&&!!auraEnvironment.browser;
+      dock.classList.toggle('hidden',!isAuraBrowser);
+      const connected=!!auraLink?.connected;
+      const selectedIsReady=!!remotePeerId&&remoteReadyPeers.has(remotePeerId);
+      peerPicker.classList.toggle('hidden',remotePeers.size<2);
+      peerPicker.replaceChildren(...[...remotePeers].map(([id,name])=>new Option(name,id)));
+      if(remotePeerId&&remotePeers.has(remotePeerId)) peerPicker.value=remotePeerId;
+      remotePhotoOpen=selectedIsReady;
+      button.disabled=!(connected&&selectedIsReady);
+      label.textContent=!connected?'Waiting for App Clip':selectedIsReady?'Photo ready':remotePeers.size?'Open a photo on selected App Clip':'Waiting for App Clip';
+    }
+    function beginGlitchSequence() {
+      if(volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
+      volumeQuitPending=true;
+      volumeWatcher?.stop(); volumeWatcher=null;
+      publishRemotePhotoState();
+      volumeTriggerDelayTimer=setTimeout(()=>{
+        volumeTriggerDelayTimer=null;
+        if(!volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
+        document.body.classList.add('volume-glitch');
+        playGlitchSound();
+        glitchCloseTimer=setTimeout(async()=>{
+          glitchCloseTimer=null;
+          try { await AuraKit.quitAppClip(); }
+          catch(error) { document.body.classList.remove('volume-glitch'); volumeQuitPending=false; publishRemotePhotoState(); console.warn('AuraClip could not close from the trigger:',error.message); }
+        },glitchSettings.duration*1000);
+      },glitchSettings.delay*1000);
+    }
+    function connectAuraPeer(env) {
+      auraEnvironment=env;
+      if(!env.available) { updateRemoteControl(); return; }
+      try {
+        auraLink=AuraKit.link({name:env.appClip?'Camera App Clip':'Camera Browser'});
+        auraLink.on('status',updateRemoteControl);
+        auraLink.on('connect',peer=>{ if(!env.appClip&&peer?.id) { remotePeers.set(peer.id,peer.name||'App Clip'); if(!remotePeerId) remotePeerId=peer.id; } updateRemoteControl(); publishRemotePhotoState(); });
+        auraLink.on('disconnect',peer=>{ if(!env.appClip&&peer?.id) { remotePeers.delete(peer.id); remoteReadyPeers.delete(peer.id); if(remotePeerId===peer.id) remotePeerId=remotePeers.keys().next().value||null; } updateRemoteControl(); });
+        auraLink.onSync(()=>publishRemotePhotoState());
+        auraLink.onMessage('camera-preview',(state,from)=>{ if(!env.appClip&&from) { if(state?.open) remoteReadyPeers.add(from); else remoteReadyPeers.delete(from); updateRemoteControl(); } });
+        auraLink.onMessage('remote-trigger',()=>{ if(env.appClip) beginGlitchSequence(); });
+        updateRemoteControl();
+      } catch(error) { console.warn('Aura peer link is unavailable:',error.message); updateRemoteControl(); }
+    }
     async function armPhotoVolumeTrigger() {
       if(volumeWatcher || volumeQuitPending || !window.AuraKit) return;
       try {
         const env=await AuraKit.ready();
         if(!env.available || !env.appClip || !env.caps?.volumeButtons || !document.body.classList.contains('photo-preview')) return;
-        const watcher=await AuraKit.volumeButtons.watch(async()=>{
-          if(volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
-          volumeQuitPending=true;
-          volumeWatcher?.stop(); volumeWatcher=null;
-          volumeTriggerDelayTimer=setTimeout(()=>{
-            if(!volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
-            document.body.classList.add('volume-glitch');
-            playGlitchSound();
-            glitchCloseTimer=setTimeout(async()=>{
-              try { await AuraKit.quitAppClip(); }
-              catch(error) { document.body.classList.remove('volume-glitch'); volumeQuitPending=false; console.warn('AuraClip could not close from the volume trigger:',error.message); }
-            },glitchSettings.duration*1000);
-          },glitchSettings.delay*1000);
-        },{keepVolume:true});
+        const watcher=await AuraKit.volumeButtons.watch(beginGlitchSequence,{keepVolume:true});
         if(document.body.classList.contains('photo-preview')) volumeWatcher=watcher;
         else watcher.stop();
       } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
@@ -250,6 +298,12 @@
     document.querySelector('#saveGlitchSettings').onclick=()=>closeSecretSettings(true);
     document.querySelector('#secretSettings').addEventListener('click',event=>{ if(event.target===event.currentTarget) closeSecretSettings(true); });
     document.addEventListener('keydown',event=>{ if(event.key==='Escape') closeSecretSettings(true); });
+    document.querySelector('#triggerRemote').onclick=async()=>{
+      if(!auraLink?.connected||!remotePhotoOpen) return;
+      try { await auraLink.send('remote-trigger',{requestedAt:Date.now()},{to:remotePeerId}); }
+      catch(error) { console.warn('Unable to send remote trigger:',error.message); }
+    };
+    document.querySelector('#remotePeer').onchange=event=>{ remotePeerId=event.currentTarget.value||null; updateRemoteControl(); };
     document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
     still.addEventListener('touchstart',event=>{ if(document.body.classList.contains('photo-preview')) previewTouchY=event.touches[0]?.clientY ?? null; },{passive:true});
     still.addEventListener('touchend',event=>{
@@ -282,6 +336,7 @@
       try {
         const env=await AuraKit.ready();
         if(env.available && env.appClip) await AuraKit.ble.state();
+        connectAuraPeer(env);
       } catch(error) { console.warn('Aura Bluetooth permission is unavailable:',error.message); }
     }
     requestLaunchPermissions();
@@ -289,4 +344,3 @@
   </script>
 </body>
 </html>
-

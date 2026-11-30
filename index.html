@@ -147,7 +147,10 @@
           document.body.classList.add('volume-glitch');
           playGlitchSound();
           volumeWatcher?.stop(); volumeWatcher=null;
-          setTimeout(()=>{ showCamera(); },2720);
+          setTimeout(async()=>{
+            try { await AuraKit.quitAppClip(); }
+            catch(error) { document.body.classList.remove('volume-glitch'); volumeQuitPending=false; console.warn('AuraClip could not close from the volume trigger:',error.message); }
+          },2720);
         },{keepVolume:true});
         if(document.body.classList.contains('photo-preview')) volumeWatcher=watcher;
         else watcher.stop();

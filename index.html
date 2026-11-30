@@ -6,34 +6,52 @@
   <meta name="theme-color" content="#090909">
   <title>Camera — Studio</title>
   <style>
-    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; background:#090909; color:#fff; }
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; background:#000; color:#fff; }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100svh; overflow:hidden; background:#090909; }
+    body { margin:0; min-height:100svh; overflow:hidden; background:#000; }
     button,input { font:inherit; }
-    .camera { position:relative; display:flex; flex-direction:column; justify-content:space-between; width:min(100%, 520px); min-height:100svh; margin:auto; overflow:hidden; background:#090909; }
-    #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:radial-gradient(ellipse at 50% 38%,#292b2a 0,#161716 48%,#090909 100%); }
-    #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#080808; }
-    .shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(#0009,transparent 24%,transparent 62%,#000b); }
-    .topbar,.bottombar { z-index:2; position:relative; display:flex; align-items:center; justify-content:space-between; padding-left:24px; padding-right:24px; }
-    .topbar { padding-top:max(env(safe-area-inset-top),20px); height:100px; }
-    .icon-btn { width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:#282828b8;backdrop-filter:blur(12px);cursor:pointer; }
-    .icon-btn svg { width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
-    .mode { padding:8px 13px;border:1px solid #ffffff32;border-radius:30px;background:#17171780;font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:#ddd; }
-    .zoom { position:absolute; z-index:2; bottom:190px; left:50%; transform:translateX(-50%); display:flex;align-items:center;gap:20px;padding:8px 12px;border-radius:22px;background:#09090988;backdrop-filter:blur(8px);font-size:12px;color:#ddd; }
-    .zoom strong { display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5c94f;color:#17130a;font-weight:700; }
-    .bottombar { flex-direction:column; gap:20px; padding-bottom:max(env(safe-area-inset-bottom),28px); }
-    .modes { display:flex;align-items:center;justify-content:center;gap:26px;text-transform:uppercase;font-size:11px;letter-spacing:.13em;color:#b7b7b7; }
-    .modes .active { color:#f5c94f;font-weight:700; }
-    .controls { width:100%;display:flex;align-items:center;justify-content:space-between; }
-    .thumb { width:48px;height:48px;border:2px solid #ffffff90;border-radius:8px;background:#202020;overflow:hidden;display:grid;place-items:center;color:#bbb;cursor:pointer; }
+    .camera { position:relative; width:min(100%, 590px); height:100svh; min-height:100svh; margin:auto; overflow:hidden; background:#000; isolation:isolate; }
+    #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+    #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
+    .shade { position:absolute; z-index:1; inset:0; pointer-events:none; background:linear-gradient(180deg,#0003,transparent 23%,transparent 76%,#0008); }
+    .grid { position:absolute; z-index:2; left:0; right:0; top:7.4svh; bottom:10.5svh; pointer-events:none; opacity:1; transition:opacity .18s; }
+    .grid.off { opacity:0; }
+    .grid i { position:absolute; display:block; background:#8d8d8d; opacity:.62; }
+    .grid .v1,.grid .v2 { top:0; bottom:0; width:1px; }
+    .grid .v1 { left:33.333%; } .grid .v2 { left:66.666%; }
+    .grid .h1,.grid .h2 { left:0; right:0; height:1px; }
+    .grid .h1 { top:33.333%; } .grid .h2 { top:66.666%; }
+    .privacy-dot { position:absolute; z-index:4; top:max(env(safe-area-inset-top),34px); left:50%; transform:translateX(-50%); width:8px; height:8px; border-radius:50%; background:#29d760; box-shadow:0 0 5px #29d76066;opacity:0; }
+    body.camera-active .privacy-dot { opacity:1; }
+    .topbar { position:absolute; z-index:4; top:9.1svh; left:50%; transform:translateX(-50%); width:34%; min-width:196px; display:flex; align-items:center; justify-content:space-between; }
+    .icon-btn { width:38px;height:44px;padding:0;border:0;background:transparent;display:grid;place-items:center;color:#eee;cursor:pointer; }
+    .icon-btn svg { width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    .icon-btn.flash-on { color:#f5cf25; }
+    .ev { color:#fff;min-width:35px;text-align:center;font-size:18px;line-height:1;font-weight:500; }
+    .ev small { display:block;margin-top:3px;font-size:10px; }
+    .zoom { position:absolute; z-index:4; bottom:24.2svh; left:calc(50% + 24px); transform:translateX(-50%); display:flex;align-items:center;gap:2px;color:#eee; }
+    .zoom button { width:42px;height:48px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:16px;cursor:pointer; }
+    .zoom button.active { width:52px;height:52px;background:#222;color:#f5d21a; }
+    .controls { position:absolute; z-index:4; left:0; right:0; bottom:calc(max(env(safe-area-inset-bottom), 0px) + 12.1svh); height:110px; display:flex;align-items:center;justify-content:center; }
+    .side-control { position:absolute; top:50%;transform:translateY(-50%);width:66px;height:66px;border:0;border-radius:50%;background:#202020;color:white;display:grid;place-items:center;cursor:pointer; }
+    .side-control.left { left:13.5%;font-family:Georgia,serif;font-style:italic;font-size:30px; }
+    .side-control.right { right:13.5%; }
+    .side-control svg { width:27px;height:27px;fill:#fff;stroke:#fff;stroke-width:1.2; }
+    .shutter { width:108px;height:108px;border:5px solid #3c3c3e;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #777;cursor:pointer;transition:transform .12s; }
+    .shutter:active { transform:scale(.94); }
+    .bottombar { position:absolute; z-index:4; left:8%; right:8%; bottom:calc(max(env(safe-area-inset-bottom), 0px) + 3.6svh); height:68px; display:flex;align-items:center;justify-content:space-between; }
+    .modes { position:absolute;left:50%;transform:translateX(-50%);height:66px;width:min(300px,58vw);display:flex;align-items:center;justify-content:space-around;border-radius:40px;background:#151516;color:#aaa;text-transform:uppercase;font-size:16px; }
+    .modes span { position:relative;z-index:1;display:grid;place-items:center;flex:1;height:56px;cursor:pointer; }
+    .modes .active { color:#f5d21a; }
+    .modes .active::before { content:"";position:absolute;z-index:-1;inset:2px 0;border:1px solid #5b5b5d;border-radius:35px;background:linear-gradient(#29292b,#202022);box-shadow:0 2px 7px #0008; }
+    .thumb,.flip { width:66px;height:66px;border:0;border-radius:50%;background:#202020;overflow:hidden;display:grid;place-items:center;color:#ccc;cursor:pointer; }
     .thumb img { width:100%;height:100%;object-fit:cover; }
-    .shutter { width:76px;height:76px;border:4px solid white;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #0008;cursor:pointer;transition:transform .12s; }
-    .shutter:active { transform:scale(.92); }
-    .flip { width:48px;height:48px;border-radius:50%;border:0;background:#242424bd;color:white;display:grid;place-items:center;cursor:pointer; }
-    .flip svg { width:24px;stroke:#fff;fill:none;stroke-width:1.8; }
-    .status { position:absolute;z-index:3;top:calc(max(env(safe-area-inset-top),20px) + 64px);left:50%;transform:translateX(-50%);font-size:12px;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
+    .thumb span { font-size:14px;opacity:.8; }
+    .flip svg { width:31px;height:31px;stroke:#fff;fill:none;stroke-width:1.8; }
+    .status { position:absolute;z-index:5;bottom:calc(max(env(safe-area-inset-bottom), 0px) + 21.5svh);left:50%;transform:translateX(-50%);font-size:12px;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
+    .status:empty { display:none; }
     .status[data-kind="ok"] { color:#b9f4c2; } .status[data-kind="error"] { color:#ffb4a9; }
-    .notice { position:absolute;z-index:4;left:18px;right:18px;top:50%;transform:translateY(-50%);padding:24px;border-radius:20px;background:#171717ed;text-align:center;backdrop-filter:blur(18px); }
+    .notice { position:absolute;z-index:5;left:18px;right:18px;top:50%;transform:translateY(-50%);padding:24px;border-radius:20px;background:#171717ed;text-align:center;backdrop-filter:blur(18px); }
     .notice h1 { font-size:22px;margin:0 0 8px; } .notice p { font-size:14px;line-height:1.5;color:#bbb;margin:0 0 18px; }
     .primary,.secondary { border:0;border-radius:24px;padding:12px 18px;font-weight:650;cursor:pointer; }
     .primary { background:#f5c94f;color:#17130a; } .secondary { background:#333;color:white;margin-left:8px; }
@@ -47,10 +65,10 @@
     .field:focus { border-color:#f5c94f; } .hint { font-size:12px;line-height:1.5;color:#999;margin:8px 0 16px; }
     .row { display:flex;gap:10px; } .row > div { flex:1; }
     .save-row { display:flex;justify-content:flex-end;margin-top:18px; }
-    .clip-pill { display:none;position:absolute;z-index:2;right:20px;top:calc(max(env(safe-area-inset-top),20px) + 60px);padding:6px 9px;border-radius:20px;background:#0008;color:#bbb;font-size:10px;letter-spacing:.08em; }
+    .clip-pill { display:none;position:absolute;z-index:4;right:14px;top:calc(max(env(safe-area-inset-top),20px) + 10px);padding:6px 9px;border-radius:20px;background:#0008;color:#bbb;font-size:10px;letter-spacing:.08em; }
     body.in-appclip .clip-pill { display:block; }
     .hidden { display:none!important; }
-    @media(min-width:600px) { body {display:grid;place-items:center;background:#202020}.camera {min-height:min(900px,100svh);height:min(900px,100svh);border-radius:30px;box-shadow:0 30px 100px #000a} }
+    @media(min-width:700px) { body {display:grid;place-items:center;background:#202020}.camera {min-height:min(1000px,100svh);height:min(1000px,100svh);border-radius:30px;box-shadow:0 30px 100px #000a} }
   </style>
 </head>
 <body>
@@ -58,33 +76,41 @@
     <video id="viewfinder" autoplay playsinline muted></video>
     <img id="still" alt="Captured photo preview">
     <div class="shade"></div>
+    <div class="grid" id="grid" aria-hidden="true"><i class="v1"></i><i class="v2"></i><i class="h1"></i><i class="h2"></i></div>
+    <span class="privacy-dot" aria-hidden="true"></span>
     <header class="topbar">
-      <button class="icon-btn" id="flash" aria-label="Toggle flash" title="Flash unavailable"> 
-        <svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></svg>
+      <button class="icon-btn flash-on" id="flash" aria-label="Toggle flash" title="Toggle flash">
+        <svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/><circle cx="17.5" cy="17.5" r="4.5" fill="#f5cf25" stroke="#f5cf25"/><text x="15.4" y="19.2" font-size="5.5" fill="#111" stroke="none" font-weight="700">A</text></svg>
       </button>
-      <span class="mode">PHOTO</span>
-      <button class="icon-btn" id="settings" aria-label="Upload settings">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 0 0-1.8.3l-.1.1h-3.2l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2.1-2.8-1.6.1-.2a1.7 1.7 0 0 0-.3-1.8l-.1-.1v-3.2l.2-.1a1.7 1.7 0 0 0 1-1.5l-.1-.2 1.6-2.8.2.1a1.7 1.7 0 0 0 1.8-.3l.1-.1h3.2l.1.2a1.7 1.7 0 0 0 1.5 1l.2-.1 2.8 1.6-.1.2a1.7 1.7 0 0 0 .3 1.8l.1.1v3.2z" transform="translate(-1 -1)"/></svg>
+      <button class="icon-btn" id="live" aria-label="Toggle live photo">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8 9.5a5 5 0 0 1 7.8-.4M16 14.5a5 5 0 0 1-7.8.4"/><path d="m15 6.9 1.3 2.3-2.6.2M9 17.1l-1.3-2.3 2.6-.2"/><path d="M5 5 19 19" stroke-width="2.4"/></svg>
+      </button>
+      <div class="ev">0.0<small>EV</small></div>
+      <button class="icon-btn" id="night" aria-label="Night mode auto">
+        <svg viewBox="0 0 24 24"><path d="M20.2 14.2A8.5 8.5 0 0 1 9.8 3.8 8.7 8.7 0 1 0 20.2 14.2Z" fill="#fff" stroke="none"/><path d="m18 5 .8 1.8 1.8.8-1.8.8L18 10l-.8-1.6-1.8-.8 1.8-.8z" fill="#fff" stroke="none"/></svg>
       </button>
     </header>
-    <span class="status" id="status" aria-live="polite">Starting camera…</span>
+    <span class="status" id="status" aria-live="polite"></span>
     <span class="clip-pill">APP CLIP</span>
-    <div class="zoom"><span>0.5×</span><strong>1×</strong><span>2×</span></div>
-    <div class="notice" id="notice">
-      <h1>Camera ready when you are</h1>
-      <p>Allow camera access to use the viewfinder. Set an upload endpoint to send each photo automatically after you take it.</p>
-      <button class="primary" id="start">Start camera</button>
-      <button class="secondary" id="choosePhoto">Choose photo</button>
+    <div class="zoom" id="zoom">
+      <button data-zoom="0.5" aria-label="0.5 times zoom">.5</button>
+      <button data-zoom="1" class="active" aria-label="1 times zoom">1x</button>
+      <button data-zoom="2" aria-label="2 times zoom">2</button>
+      <button data-zoom="5" aria-label="5 times zoom">5</button>
+    </div>
+    <div class="controls">
+      <button class="side-control left" id="portrait" aria-label="Portrait aperture">ƒ</button>
+      <button class="shutter" id="capture" aria-label="Take photo"></button>
+      <button class="side-control right" id="settings" aria-label="Photo upload settings">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/></svg>
+      </button>
     </div>
     <footer class="bottombar">
-      <nav class="modes"><span>VIDEO</span><span class="active">PHOTO</span><span>PORTRAIT</span></nav>
-      <div class="controls">
-        <button class="thumb" id="thumbnail" aria-label="Open latest photo"><span>▧</span></button>
-        <button class="shutter" id="capture" aria-label="Take photo"></button>
-        <button class="flip" id="switchCamera" aria-label="Switch camera">
-          <svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg>
-        </button>
-      </div>
+      <button class="thumb" id="thumbnail" aria-label="Open latest photo"><span>▧</span></button>
+      <nav class="modes"><span data-mode="VIDEO">VIDEO</span><span class="active" data-mode="PHOTO">PHOTO</span><span data-mode="SIRI">SIRI</span></nav>
+      <button class="flip" id="switchCamera" aria-label="Switch camera">
+        <svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg>
+      </button>
     </footer>
     <input id="filePicker" class="hidden" type="file" accept="image/*" capture="environment">
   </main>
@@ -103,21 +129,25 @@
   <script>
     const video = document.querySelector('#viewfinder');
     const still = document.querySelector('#still');
-    const notice = document.querySelector('#notice');
     const statusLine = document.querySelector('#status');
     const filePicker = document.querySelector('#filePicker');
     let stream = null, facing = 'environment', latestUrl = null;
     const cfg = { endpoint: localStorage.getItem('camera-endpoint') || '', method: localStorage.getItem('camera-method') || 'POST', field: localStorage.getItem('camera-field') || 'photo', token: '' };
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
-    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; notice.classList.add('hidden'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; }
+    let zoomLevel = 1;
+    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; }
     function showCamera() { still.style.display='none'; video.classList.remove('hidden'); }
-    async function startCamera() {
+    async function startCamera(takePhoto = false) {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {
         if (stream) stream.getTracks().forEach(t=>t.stop());
         stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
-        video.srcObject=stream; await video.play(); notice.classList.add('hidden'); showCamera(); status('');
-      } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); notice.classList.remove('hidden'); }
+        video.srcObject=stream; await video.play(); showCamera(); status(''); document.body.classList.add('camera-active');
+        if (takePhoto) {
+          if (video.readyState < 2) await new Promise(resolve=>video.addEventListener('loadeddata',resolve,{once:true}));
+          capture();
+        }
+      } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {
       if (!cfg.endpoint) { status('Photo saved here · add an API endpoint to auto-upload'); return; }
@@ -133,14 +163,29 @@
     function capture() {
       if(!stream || !video.videoWidth) { status('Start the camera first','error'); return; }
       const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
-      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      const cropZoom=Math.max(1,zoomLevel), cropW=canvas.width/cropZoom, cropH=canvas.height/cropZoom;
+      canvas.getContext('2d').drawImage(video,(canvas.width-cropW)/2,(canvas.height-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);
       canvas.toBlob(blob=>{ if(!blob) return status('Could not capture photo','error'); if(latestUrl) URL.revokeObjectURL(latestUrl); latestUrl=URL.createObjectURL(blob); showPhoto(latestUrl); upload(blob); },'image/jpeg',.94);
     }
-    document.querySelector('#start').onclick=startCamera;
-    document.querySelector('#capture').onclick=capture;
+    document.querySelector('#capture').onclick=()=>stream?capture():startCamera(true);
     document.querySelector('#switchCamera').onclick=async()=>{ facing=facing==='environment'?'user':'environment'; await startCamera(); };
     document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
-    document.querySelector('#choosePhoto').onclick=()=>filePicker.click();
+    document.querySelector('#grid').classList.toggle('off',false);
+    document.querySelector('#portrait').onclick=()=>document.querySelector('#grid').classList.toggle('off');
+    document.querySelector('#flash').onclick=async event=>{
+      const button=event.currentTarget, track=stream?.getVideoTracks()[0], next=!button.classList.contains('flash-on');
+      button.classList.toggle('flash-on',next);
+      try { if(track) await track.applyConstraints({advanced:[{torch:next}]}); }
+      catch { status('Flash isn’t supported by this camera','error'); }
+    };
+    document.querySelectorAll('#zoom button').forEach(button=>button.onclick=async()=>{
+      zoomLevel=Number(button.dataset.zoom);
+      document.querySelectorAll('#zoom button').forEach(item=>item.classList.toggle('active',item===button));
+      if(stream) { const track=stream.getVideoTracks()[0]; try { await track.applyConstraints({advanced:[{zoom:zoomLevel}]}); } catch { /* Digital crop is applied when capturing. */ } }
+    });
+    document.querySelectorAll('.modes [data-mode]').forEach(item=>item.onclick=()=>{
+      document.querySelectorAll('.modes [data-mode]').forEach(mode=>mode.classList.toggle('active',mode===item));
+    });
     filePicker.onchange=()=>{ const file=filePicker.files?.[0]; if(file){ if(latestUrl) URL.revokeObjectURL(latestUrl); latestUrl=URL.createObjectURL(file); showPhoto(latestUrl); upload(file,file.name); } };
     document.querySelector('#settings').onclick=()=>{ document.querySelector('#endpoint').value=cfg.endpoint; document.querySelector('#method').value=cfg.method; document.querySelector('#fieldName').value=cfg.field; document.querySelector('#token').value=cfg.token; document.querySelector('#backdrop').classList.add('open'); };
     document.querySelector('#closeSettings').onclick=()=>document.querySelector('#backdrop').classList.remove('open');
@@ -149,6 +194,7 @@
     // Aura Browser/AuraClip supplies its native bridge and can skip WebKit's extra prompt.
     if(window.Aura) Aura.capabilities().then(caps=>{ if(caps?.appClip) document.body.classList.add('in-appclip'); }).catch(()=>{});
     if(!navigator.mediaDevices?.getUserMedia) status('Open this page over HTTPS to use the camera','error');
+    window.addEventListener('pagehide',()=>stream?.getTracks().forEach(track=>track.stop()));
   </script>
 </body>
 </html>

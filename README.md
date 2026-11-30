@@ -10,7 +10,8 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 - Provides capture, zoom, torch where supported, and a framing grid.
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
-- In AuraClip, either hardware volume button starts a 2.7-second visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
+- In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
+- Glitch delay and duration are adjustable with the hidden timing settings and persist on the device.
 - Adjusts the camera layout to the available screen size and orientation.
 
 ## Run and deploy

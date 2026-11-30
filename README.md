@@ -11,6 +11,7 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
 - In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
+- In Aura Browser, a remote trigger appears when a paired App Clip is showing a full-screen photo. With multiple peers, choose the target App Clip before triggering it.
 - Glitch delay and duration are adjustable with the hidden timing settings and persist on the device.
 - Adjusts the camera layout to the available screen size and orientation.
 
@@ -23,6 +24,10 @@ The camera requires a secure HTTPS origin. Open the live app above on an iPhone,
 On launch, the page requests camera access first. When running as an allowed AuraClip page, it then checks Aura's Bluetooth state to trigger the iOS Bluetooth permission request. This state check does not scan for or pair with devices.
 
 The volume trigger requires Aura 1.9 or later. The close helper uses Aura's Bluetooth bridge; Bluetooth must be enabled and allowed for the App Clip to close. If permission is denied or Bluetooth is unavailable, AuraKit may be unable to close the App Clip. Outside AuraClip, the hardware volume trigger is unavailable.
+
+### Remote trigger between different Aura users
+
+AuraKit's default pairing only links the App Clip to the Aura Browser that opened it. To connect a different user's Aura Browser, open this page in Aura Browser and the App Clip with the same AuraKit room code in the URL, for example `?room=your-private-room-code`. Use a hard-to-guess code and share it only with the intended user. The browser lists connected App Clips; select the intended device, open a photo on it, and tap **TRIGGER**. Both pages must remain open and connected over Bluetooth. AuraKit room codes are pairing identifiers, not authentication credentials.
 
 AuraKit is loaded from a pinned version of the [AuraKit repository](https://github.com/splitter77/aura_framework) via jsDelivr.
 
@@ -41,4 +46,3 @@ The API must permit browser requests from the GitHub Pages origin through CORS. 
 Captured photos upload to the API, but this web page cannot silently save images into the iOS Photos library. Direct Photos-library saving requires a native iOS app with PhotoKit permission.
 
 See [CHANGELOG.md](CHANGELOG.md) for the project history.
-

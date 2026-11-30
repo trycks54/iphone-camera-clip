@@ -4,6 +4,7 @@
 
 ### Added
 
+- Aura Browser physical volume buttons now trigger the selected connected App Clip when its photo is open; the listener arms only while the remote photo is ready.
 - Aura Browser remote trigger for a connected App Clip while its latest photo is open full-screen. The browser can select a specific App Clip when multiple peers are connected; use the same `?room=` value on both devices to connect different Aura users.
 
 ## 2026-11-30

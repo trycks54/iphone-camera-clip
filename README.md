@@ -12,7 +12,7 @@ Each capture is sent immediately with `POST` as `multipart/form-data`, using the
 
 Tap the lower-left thumbnail to view the latest photo full-screen. Swipe down to return to the live camera. A web page can’t silently write directly into the iOS Photos library; that requires a native iOS app with PhotoKit permission.
 
-While a photo is full-screen in AuraClip, either hardware volume button triggers a 2.7-second visual glitch and synthesized static, then returns to the live camera. Volume triggers require Aura 1.9 or later. This does not start Bluetooth. AuraKit's App Clip close helper uses Bluetooth, so the App Clip stays open to avoid a Bluetooth prompt.
+While a photo is full-screen in AuraClip, either hardware volume button triggers a 2.7-second visual glitch and synthesized static, then calls AuraKit to close the App Clip. Volume triggers require Aura 1.9 or later. AuraKit closes the App Clip through a Bluetooth-based helper, which may show an iOS Bluetooth permission prompt and requires Bluetooth to be enabled and allowed.
 
 ## GitHub Pages
 

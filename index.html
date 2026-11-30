@@ -8,9 +8,9 @@
   <style>
     :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; background:#000; color:#fff; }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100svh; overflow:hidden; background:#000; }
+    body { margin:0; min-height:100vh; min-height:100dvh; overflow:hidden; background:#000; }
     button,input { font:inherit; }
-    .camera { position:relative; container-type:size; width:min(100%, 590px); height:100svh; min-height:100svh; margin:auto; overflow:hidden; background:#000; isolation:isolate; }
+    .camera { position:relative; container-type:size; width:min(100%, 590px); height:100vh; height:100dvh; min-height:100vh; min-height:100dvh; margin:auto; overflow:hidden; background:#000; isolation:isolate; }
     #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
@@ -25,8 +25,6 @@
     .grid .v1 { left:33.333%; } .grid .v2 { left:66.666%; }
     .grid .h1,.grid .h2 { left:0; right:0; height:1px; }
     .grid .h1 { top:33.333%; } .grid .h2 { top:66.666%; }
-    .privacy-dot { position:absolute; z-index:4; top:max(env(safe-area-inset-top),34px); left:50%; transform:translateX(-50%); width:8px; height:8px; border-radius:50%; background:#29d760; box-shadow:0 0 5px #29d76066;opacity:0; }
-    body.camera-active .privacy-dot { opacity:1; }
     .topbar { position:absolute; z-index:4; top:9.1cqh; left:50%; transform:translateX(-50%); width:34%; display:flex; align-items:center; justify-content:space-between; }
     .icon-btn { width:3cqh;height:3.5cqh;padding:0;border:0;background:transparent;display:grid;place-items:center;color:#eee;cursor:pointer; }
     .icon-btn svg { width:2cqh;height:2cqh;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
@@ -60,7 +58,8 @@
     .primary,.secondary { border:0;border-radius:24px;padding:12px 18px;font-weight:650;cursor:pointer; }
     .primary { background:#f5c94f;color:#17130a; } .secondary { background:#333;color:white;margin-left:8px; }
     .hidden { display:none!important; }
-    @media(min-width:700px) { body {display:grid;place-items:center;background:#202020}.camera {width:min(590px,46.1svh);height:min(100svh,1000px);min-height:0;border-radius:30px;box-shadow:0 30px 100px #000a} }
+    @media (orientation:landscape) and (max-height:600px) and (pointer:coarse) { .camera { width:100vw; height:100vh; height:100dvh; min-height:100vh; min-height:100dvh; } }
+    @media(min-width:700px) and (pointer:fine) { body {display:grid;place-items:center;background:#202020}.camera {width:min(590px,46.1svh);height:min(100svh,1000px);min-height:0;border-radius:30px;box-shadow:0 30px 100px #000a} }
   </style>
 </head>
 <body>
@@ -69,7 +68,6 @@
     <img id="still" alt="Captured photo preview">
     <div class="shade"></div>
     <div class="grid" id="grid" aria-hidden="true"><i class="v1"></i><i class="v2"></i><i class="h1"></i><i class="h2"></i></div>
-    <span class="privacy-dot" aria-hidden="true"></span>
     <header class="topbar">
       <button class="icon-btn flash-on" id="flash" aria-label="Toggle flash" title="Toggle flash">
         <svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/><circle cx="17.5" cy="17.5" r="4.5" fill="#f5cf25" stroke="#f5cf25"/><text x="15.4" y="19.2" font-size="5.5" fill="#111" stroke="none" font-weight="700">A</text></svg>
@@ -120,7 +118,7 @@
       try {
         if (stream) stream.getTracks().forEach(t=>t.stop());
         stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
-        video.srcObject=stream; await video.play(); showCamera(); status(''); document.body.classList.add('camera-active');
+        video.srcObject=stream; await video.play(); showCamera(); status('');
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {

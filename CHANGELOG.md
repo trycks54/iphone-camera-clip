@@ -1,0 +1,21 @@
+# Changelog
+
+## 2026-11-30
+
+### Added
+
+- Automatic camera access request when the page opens, followed by an AuraClip Bluetooth-state permission request.
+- Aura volume-button trigger in full-screen photo view, with a 2.7-second visual glitch and synthesized static before attempting to close the App Clip.
+- Responsive viewport sizing for different phone screen sizes and orientations.
+- Default JPEG upload to the configured API endpoint using the `photo` multipart field.
+
+### Changed
+
+- The lower-left thumbnail opens the latest photo full-screen; swipe down returns to the camera.
+- Upload success is quiet; upload failures remain visible.
+
+### Removed
+
+- API endpoint setup prompt, upload progress prompt, and success prompt.
+- The upper-right App Clip badge, decorative green dot, full-screen photo close button, and Save to Photos button.
+

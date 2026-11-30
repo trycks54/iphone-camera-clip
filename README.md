@@ -4,7 +4,7 @@ A single-file iPhone-style camera prototype designed for Aura Browser and AuraCl
 
 ## Run
 
-Serve this folder over HTTPS. On iPhone, open it in Aura Browser or as the page launched by AuraClip. The camera requires HTTPS and user-granted camera permission.
+Serve this folder over HTTPS. On iPhone, open it in Aura Browser or as the page launched by AuraClip. On launch, the camera permission is requested first; AuraClip then checks Bluetooth state to request its iOS permission without scanning or pairing. Both permissions are needed for the camera and volume-trigger close behavior.
 
 ## Photo uploads
 

@@ -11,7 +11,7 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
 - In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
-- In Aura Browser, either physical volume button remotely triggers the selected connected App Clip while its full-screen photo is open. The on-screen remote trigger remains available too.
+- In Aura Browser, enter **STANDBY** to get a dedicated remote-control screen. When the selected App Clip has a full-screen photo open, either physical volume button triggers it; an on-screen trigger is also available.
 - Glitch delay and duration are adjustable with the hidden timing settings and persist on the device.
 - Adjusts the camera layout to the available screen size and orientation.
 
@@ -23,7 +23,7 @@ The camera requires a secure HTTPS origin. Open the live app above on an iPhone,
 
 On launch, the page requests camera access first. When running as an allowed AuraClip page, it then checks Aura's Bluetooth state to trigger the iOS Bluetooth permission request. This state check does not scan for or pair with devices.
 
-AuraKit's volume-button API requires Aura 1.9 or later and the page to stay on screen. In the App Clip, iOS may show the volume indicator and change the volume while listening. The remote trigger uses the Aura Bluetooth link; both pages must remain open and connected, and Bluetooth must be enabled and allowed for the App Clip to close after its glitch.
+The Browser phone’s volume buttons are armed only in Standby mode while the selected App Clip has a full-screen photo open. The page must stay in the foreground. The remote trigger uses the Aura Bluetooth link; both pages must remain open and connected, and Bluetooth must be enabled and allowed for the App Clip to close after its glitch.
 
 ### Remote trigger between different Aura users
 

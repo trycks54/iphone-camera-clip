@@ -119,7 +119,6 @@
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {
-      status('Sending photo…');
       try {
         const form=new FormData(); form.append('photo', blob, name);
         const response=await fetch(uploadEndpoint,{method:'POST',body:form});

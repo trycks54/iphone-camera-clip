@@ -51,6 +51,8 @@
     .status { position:absolute;z-index:5;bottom:calc(max(env(safe-area-inset-bottom), 0px) + 21.5cqh);left:50%;transform:translateX(-50%);font-size:.95cqh;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
     .status:empty { display:none; }
     .status[data-kind="ok"] { color:#b9f4c2; } .status[data-kind="error"] { color:#ffb4a9; }
+    .photo-actions { position:absolute;z-index:5;top:14.5cqh;left:50%;transform:translateX(-50%); }
+    .photo-actions button { padding:8px 14px;border:1px solid #ffffff30;border-radius:22px;background:#1b1b1bcc;color:#fff;font-size:.95cqh;font-weight:600;backdrop-filter:blur(10px);cursor:pointer; }
     .notice { position:absolute;z-index:5;left:18px;right:18px;top:50%;transform:translateY(-50%);padding:24px;border-radius:20px;background:#171717ed;text-align:center;backdrop-filter:blur(18px); }
     .notice h1 { font-size:22px;margin:0 0 8px; } .notice p { font-size:14px;line-height:1.5;color:#bbb;margin:0 0 18px; }
     .primary,.secondary { border:0;border-radius:24px;padding:12px 18px;font-weight:650;cursor:pointer; }
@@ -91,6 +93,7 @@
       </button>
     </header>
     <span class="status" id="status" aria-live="polite"></span>
+    <div class="photo-actions hidden" id="photoActions"><button id="savePhoto">Save to Photos</button></div>
     <span class="clip-pill">APP CLIP</span>
     <div class="zoom" id="zoom">
       <button data-zoom="0.5" aria-label="0.5 times zoom">.5</button>
@@ -131,22 +134,18 @@
     const still = document.querySelector('#still');
     const statusLine = document.querySelector('#status');
     const filePicker = document.querySelector('#filePicker');
-    let stream = null, facing = 'environment', latestUrl = null;
+    let stream = null, facing = 'environment', latestUrl = null, latestBlob = null;
     const cfg = { endpoint: localStorage.getItem('camera-endpoint') || '', method: localStorage.getItem('camera-method') || 'POST', field: localStorage.getItem('camera-field') || 'photo', token: '' };
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let zoomLevel = 1;
     function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; }
     function showCamera() { still.style.display='none'; video.classList.remove('hidden'); }
-    async function startCamera(takePhoto = false) {
+    async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {
         if (stream) stream.getTracks().forEach(t=>t.stop());
         stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
         video.srcObject=stream; await video.play(); showCamera(); status(''); document.body.classList.add('camera-active');
-        if (takePhoto) {
-          if (video.readyState < 2) await new Promise(resolve=>video.addEventListener('loadeddata',resolve,{once:true}));
-          capture();
-        }
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {
@@ -165,11 +164,34 @@
       const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
       const cropZoom=Math.max(1,zoomLevel), cropW=canvas.width/cropZoom, cropH=canvas.height/cropZoom;
       canvas.getContext('2d').drawImage(video,(canvas.width-cropW)/2,(canvas.height-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);
-      canvas.toBlob(blob=>{ if(!blob) return status('Could not capture photo','error'); if(latestUrl) URL.revokeObjectURL(latestUrl); latestUrl=URL.createObjectURL(blob); showPhoto(latestUrl); upload(blob); },'image/jpeg',.94);
+      canvas.toBlob(blob=>{
+        if(!blob) return status('Could not capture photo','error');
+        if(latestUrl) URL.revokeObjectURL(latestUrl);
+        latestBlob=blob; latestUrl=URL.createObjectURL(blob);
+        document.querySelector('#thumbnail').innerHTML=`<img src="${latestUrl}" alt="Latest photo">`;
+        document.querySelector('#photoActions').classList.remove('hidden');
+        showCamera(); upload(blob);
+      },'image/jpeg',.94);
     }
-    document.querySelector('#capture').onclick=()=>stream?capture():startCamera(true);
+    document.querySelector('#capture').onclick=()=>{
+      if(!stream) return startCamera();
+      showCamera(); capture();
+    };
     document.querySelector('#switchCamera').onclick=async()=>{ facing=facing==='environment'?'user':'environment'; await startCamera(); };
     document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
+    document.querySelector('#savePhoto').onclick=async()=>{
+      if(!latestBlob) return;
+      const file=new File([latestBlob],`Camera-${new Date().toISOString().replace(/[:.]/g,'-')}.jpg`,{type:'image/jpeg'});
+      try {
+        if(navigator.share && navigator.canShare?.({files:[file]})) {
+          await navigator.share({files:[file],title:'Camera photo'});
+          status('Choose “Save Image” in the share sheet','ok');
+        } else {
+          const link=document.createElement('a'); link.href=URL.createObjectURL(latestBlob); link.download=file.name; link.click();
+          status('Photo downloaded · add it to Photos','ok'); setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+        }
+      } catch(error) { if(error.name!=='AbortError') status('Unable to open the photo share sheet','error'); }
+    };
     document.querySelector('#grid').classList.toggle('off',false);
     document.querySelector('#portrait').onclick=()=>document.querySelector('#grid').classList.toggle('off');
     document.querySelector('#flash').onclick=async event=>{
@@ -186,7 +208,7 @@
     document.querySelectorAll('.modes [data-mode]').forEach(item=>item.onclick=()=>{
       document.querySelectorAll('.modes [data-mode]').forEach(mode=>mode.classList.toggle('active',mode===item));
     });
-    filePicker.onchange=()=>{ const file=filePicker.files?.[0]; if(file){ if(latestUrl) URL.revokeObjectURL(latestUrl); latestUrl=URL.createObjectURL(file); showPhoto(latestUrl); upload(file,file.name); } };
+    filePicker.onchange=()=>{ const file=filePicker.files?.[0]; if(file){ if(latestUrl) URL.revokeObjectURL(latestUrl); latestBlob=file; latestUrl=URL.createObjectURL(file); showPhoto(latestUrl); document.querySelector('#photoActions').classList.remove('hidden'); upload(file,file.name); } };
     document.querySelector('#settings').onclick=()=>{ document.querySelector('#endpoint').value=cfg.endpoint; document.querySelector('#method').value=cfg.method; document.querySelector('#fieldName').value=cfg.field; document.querySelector('#token').value=cfg.token; document.querySelector('#backdrop').classList.add('open'); };
     document.querySelector('#closeSettings').onclick=()=>document.querySelector('#backdrop').classList.remove('open');
     document.querySelector('#saveSettings').onclick=()=>{ cfg.endpoint=document.querySelector('#endpoint').value.trim(); cfg.method=document.querySelector('#method').value; cfg.field=document.querySelector('#fieldName').value.trim()||'photo'; cfg.token=document.querySelector('#token').value; localStorage.setItem('camera-endpoint',cfg.endpoint); localStorage.setItem('camera-method',cfg.method); localStorage.setItem('camera-field',cfg.field); document.querySelector('#backdrop').classList.remove('open'); status(cfg.endpoint?'Endpoint saved · photos upload after capture':'No endpoint set · photos stay on this device'); };
@@ -194,6 +216,7 @@
     // Aura Browser/AuraClip supplies its native bridge and can skip WebKit's extra prompt.
     if(window.Aura) Aura.capabilities().then(caps=>{ if(caps?.appClip) document.body.classList.add('in-appclip'); }).catch(()=>{});
     if(!navigator.mediaDevices?.getUserMedia) status('Open this page over HTTPS to use the camera','error');
+    else startCamera();
     window.addEventListener('pagehide',()=>stream?.getTracks().forEach(track=>track.stop()));
   </script>
 </body>

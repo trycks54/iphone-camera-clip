@@ -14,6 +14,7 @@
 
 - The lower-left thumbnail opens the latest photo full-screen; swipe down returns to the camera.
 - Upload success is quiet; upload failures remain visible.
+- Disabled text selection and iOS text callouts across the camera UI while keeping settings fields editable.
 
 ### Removed
 

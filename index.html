@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <title>Camera — Studio</title>
+  <style>
+    :root { color-scheme: dark; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif; background:#090909; color:#fff; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100svh; overflow:hidden; background:#090909; }
+    button,input { font:inherit; }
+    .camera { position:relative; display:flex; flex-direction:column; justify-content:space-between; width:min(100%, 520px); min-height:100svh; margin:auto; overflow:hidden; background:#090909; }
+    #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:radial-gradient(ellipse at 50% 38%,#292b2a 0,#161716 48%,#090909 100%); }
+    #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:contain; background:#080808; }
+    .shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(#0009,transparent 24%,transparent 62%,#000b); }
+    .topbar,.bottombar { z-index:2; position:relative; display:flex; align-items:center; justify-content:space-between; padding-left:24px; padding-right:24px; }
+    .topbar { padding-top:max(env(safe-area-inset-top),20px); height:100px; }
+    .icon-btn { width:46px;height:46px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:#282828b8;backdrop-filter:blur(12px);cursor:pointer; }
+    .icon-btn svg { width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
+    .mode { padding:8px 13px;border:1px solid #ffffff32;border-radius:30px;background:#17171780;font-size:11px;letter-spacing:.17em;text-transform:uppercase;color:#ddd; }
+    .zoom { position:absolute; z-index:2; bottom:190px; left:50%; transform:translateX(-50%); display:flex;align-items:center;gap:20px;padding:8px 12px;border-radius:22px;background:#09090988;backdrop-filter:blur(8px);font-size:12px;color:#ddd; }
+    .zoom strong { display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#f5c94f;color:#17130a;font-weight:700; }
+    .bottombar { flex-direction:column; gap:20px; padding-bottom:max(env(safe-area-inset-bottom),28px); }
+    .modes { display:flex;align-items:center;justify-content:center;gap:26px;text-transform:uppercase;font-size:11px;letter-spacing:.13em;color:#b7b7b7; }
+    .modes .active { color:#f5c94f;font-weight:700; }
+    .controls { width:100%;display:flex;align-items:center;justify-content:space-between; }
+    .thumb { width:48px;height:48px;border:2px solid #ffffff90;border-radius:8px;background:#202020;overflow:hidden;display:grid;place-items:center;color:#bbb;cursor:pointer; }
+    .thumb img { width:100%;height:100%;object-fit:cover; }
+    .shutter { width:76px;height:76px;border:4px solid white;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #0008;cursor:pointer;transition:transform .12s; }
+    .shutter:active { transform:scale(.92); }
+    .flip { width:48px;height:48px;border-radius:50%;border:0;background:#242424bd;color:white;display:grid;place-items:center;cursor:pointer; }
+    .flip svg { width:24px;stroke:#fff;fill:none;stroke-width:1.8; }
+    .status { position:absolute;z-index:3;top:calc(max(env(safe-area-inset-top),20px) + 64px);left:50%;transform:translateX(-50%);font-size:12px;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
+    .status[data-kind="ok"] { color:#b9f4c2; } .status[data-kind="error"] { color:#ffb4a9; }
+    .notice { position:absolute;z-index:4;left:18px;right:18px;top:50%;transform:translateY(-50%);padding:24px;border-radius:20px;background:#171717ed;text-align:center;backdrop-filter:blur(18px); }
+    .notice h1 { font-size:22px;margin:0 0 8px; } .notice p { font-size:14px;line-height:1.5;color:#bbb;margin:0 0 18px; }
+    .primary,.secondary { border:0;border-radius:24px;padding:12px 18px;font-weight:650;cursor:pointer; }
+    .primary { background:#f5c94f;color:#17130a; } .secondary { background:#333;color:white;margin-left:8px; }
+    .settings-backdrop { position:fixed;inset:0;z-index:10;background:#0009;display:none;align-items:flex-end; }
+    .settings-backdrop.open { display:flex; }
+    .sheet { width:min(100%,520px);margin:auto auto 0;padding:24px 22px max(env(safe-area-inset-bottom),24px);border-radius:25px 25px 0 0;background:#1b1b1b;box-shadow:0 -15px 60px #0008; }
+    .sheet-head { display:flex;justify-content:space-between;align-items:center;margin-bottom:18px; }
+    .sheet h2 { margin:0;font-size:20px; } .close { background:transparent;border:0;color:#aaa;font-size:25px;cursor:pointer; }
+    label { display:block;margin:14px 0 7px;color:#bbb;font-size:12px;letter-spacing:.06em;text-transform:uppercase; }
+    .field { width:100%;padding:13px 14px;border:1px solid #3b3b3b;border-radius:12px;background:#111;color:#fff;outline:none; }
+    .field:focus { border-color:#f5c94f; } .hint { font-size:12px;line-height:1.5;color:#999;margin:8px 0 16px; }
+    .row { display:flex;gap:10px; } .row > div { flex:1; }
+    .save-row { display:flex;justify-content:flex-end;margin-top:18px; }
+    .clip-pill { display:none;position:absolute;z-index:2;right:20px;top:calc(max(env(safe-area-inset-top),20px) + 60px);padding:6px 9px;border-radius:20px;background:#0008;color:#bbb;font-size:10px;letter-spacing:.08em; }
+    body.in-appclip .clip-pill { display:block; }
+    .hidden { display:none!important; }
+    @media(min-width:600px) { body {display:grid;place-items:center;background:#202020}.camera {min-height:min(900px,100svh);height:min(900px,100svh);border-radius:30px;box-shadow:0 30px 100px #000a} }
+  </style>
+</head>
+<body>
+  <main class="camera" aria-label="Camera">
+    <video id="viewfinder" autoplay playsinline muted></video>
+    <img id="still" alt="Captured photo preview">
+    <div class="shade"></div>
+    <header class="topbar">
+      <button class="icon-btn" id="flash" aria-label="Toggle flash" title="Flash unavailable"> 
+        <svg viewBox="0 0 24 24"><path d="M13 2 5 13h6l-1 9 9-12h-6z"/></svg>
+      </button>
+      <span class="mode">PHOTO</span>
+      <button class="icon-btn" id="settings" aria-label="Upload settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.6 2.8-.2-.1a1.7 1.7 0 0 0-1.8.3l-.1.1h-3.2l-.1-.2a1.7 1.7 0 0 0-1.5-1l-.2.1-2.8-1.6.1-.2a1.7 1.7 0 0 0-.3-1.8l-.1-.1v-3.2l.2-.1a1.7 1.7 0 0 0 1-1.5l-.1-.2 1.6-2.8.2.1a1.7 1.7 0 0 0 1.8-.3l.1-.1h3.2l.1.2a1.7 1.7 0 0 0 1.5 1l.2-.1 2.8 1.6-.1.2a1.7 1.7 0 0 0 .3 1.8l.1.1v3.2z" transform="translate(-1 -1)"/></svg>
+      </button>
+    </header>
+    <span class="status" id="status" aria-live="polite">Starting camera…</span>
+    <span class="clip-pill">APP CLIP</span>
+    <div class="zoom"><span>0.5×</span><strong>1×</strong><span>2×</span></div>
+    <div class="notice" id="notice">
+      <h1>Camera ready when you are</h1>
+      <p>Allow camera access to use the viewfinder. Set an upload endpoint to send each photo automatically after you take it.</p>
+      <button class="primary" id="start">Start camera</button>
+      <button class="secondary" id="choosePhoto">Choose photo</button>
+    </div>
+    <footer class="bottombar">
+      <nav class="modes"><span>VIDEO</span><span class="active">PHOTO</span><span>PORTRAIT</span></nav>
+      <div class="controls">
+        <button class="thumb" id="thumbnail" aria-label="Open latest photo"><span>▧</span></button>
+        <button class="shutter" id="capture" aria-label="Take photo"></button>
+        <button class="flip" id="switchCamera" aria-label="Switch camera">
+          <svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg>
+        </button>
+      </div>
+    </footer>
+    <input id="filePicker" class="hidden" type="file" accept="image/*" capture="environment">
+  </main>
+  <div class="settings-backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <section class="sheet">
+      <div class="sheet-head"><h2 id="settingsTitle">Photo delivery</h2><button class="close" id="closeSettings" aria-label="Close">×</button></div>
+      <label for="endpoint">API endpoint</label>
+      <input class="field" id="endpoint" type="url" inputmode="url" placeholder="https://api.example.com/photos">
+      <div class="row"><div><label for="method">Method</label><select id="method" class="field"><option>POST</option><option>PUT</option></select></div><div><label for="fieldName">File field name</label><input class="field" id="fieldName" value="photo"></div></div>
+      <label for="token">Bearer token <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+      <input class="field" id="token" type="password" autocomplete="off" placeholder="Only if your API requires it">
+      <p class="hint">Each captured photo uploads immediately as multipart/form-data. Token is kept in this tab only. Your API must allow browser requests from this site (CORS). Don’t put a long lived secret in a public client app.</p>
+      <div class="save-row"><button class="primary" id="saveSettings">Save endpoint</button></div>
+    </section>
+  </div>
+  <script>
+    const video = document.querySelector('#viewfinder');
+    const still = document.querySelector('#still');
+    const notice = document.querySelector('#notice');
+    const statusLine = document.querySelector('#status');
+    const filePicker = document.querySelector('#filePicker');
+    let stream = null, facing = 'environment', latestUrl = null;
+    const cfg = { endpoint: localStorage.getItem('camera-endpoint') || '', method: localStorage.getItem('camera-method') || 'POST', field: localStorage.getItem('camera-field') || 'photo', token: '' };
+    const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
+    function showPhoto(url) { video.classList.add('hidden'); still.style.display='block'; still.src=url; notice.classList.add('hidden'); document.querySelector('#thumbnail').innerHTML=`<img src="${url}" alt="Latest photo">`; }
+    function showCamera() { still.style.display='none'; video.classList.remove('hidden'); }
+    async function startCamera() {
+      if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
+      try {
+        if (stream) stream.getTracks().forEach(t=>t.stop());
+        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+        video.srcObject=stream; await video.play(); notice.classList.add('hidden'); showCamera(); status('');
+      } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); notice.classList.remove('hidden'); }
+    }
+    async function upload(blob, name='capture.jpg') {
+      if (!cfg.endpoint) { status('Photo saved here · add an API endpoint to auto-upload'); return; }
+      status('Sending photo…');
+      try {
+        const form=new FormData(); form.append(cfg.field || 'photo', blob, name);
+        const headers={}; if(cfg.token) headers.Authorization=`Bearer ${cfg.token}`;
+        const response=await fetch(cfg.endpoint,{method:cfg.method,headers,body:form});
+        if(!response.ok) throw new Error(`API returned ${response.status}`);
+        status('Photo sent successfully','ok');
+      } catch(e) { status(`Upload failed · ${e.message || 'check endpoint and CORS'}`, 'error'); }
+    }
+    function capture() {
+      if(!stream || !video.videoWidth) { status('Start the camera first','error'); return; }
+      const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
+      canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+      canvas.toBlob(blob=>{ if(!blob) return status('Could not capture photo','error'); if(latestUrl) URL.revokeObjectURL(latestUrl); latestUrl=URL.createObjectURL(blob); showPhoto(latestUrl); upload(blob); },'image/jpeg',.94);
+    }
+    document.querySelector('#start').onclick=startCamera;
+    document.querySelector('#capture').onclick=capture;
+    document.querySelector('#switchCamera').onclick=async()=>{ facing=facing==='environment'?'user':'environment'; await startCamera(); };
+    document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
+    document.querySelector('#choosePhoto').onclick=()=>filePicker.click();
+    filePicker.onchange=()=>{ const file=filePicker.files?.[0]; if(file){ if(latestUrl) URL.revokeObjectURL(latestUrl); latestUrl=URL.createObjectURL(file); showPhoto(latestUrl); upload(file,file.name); } };
+    document.querySelector('#settings').onclick=()=>{ document.querySelector('#endpoint').value=cfg.endpoint; document.querySelector('#method').value=cfg.method; document.querySelector('#fieldName').value=cfg.field; document.querySelector('#token').value=cfg.token; document.querySelector('#backdrop').classList.add('open'); };
+    document.querySelector('#closeSettings').onclick=()=>document.querySelector('#backdrop').classList.remove('open');
+    document.querySelector('#saveSettings').onclick=()=>{ cfg.endpoint=document.querySelector('#endpoint').value.trim(); cfg.method=document.querySelector('#method').value; cfg.field=document.querySelector('#fieldName').value.trim()||'photo'; cfg.token=document.querySelector('#token').value; localStorage.setItem('camera-endpoint',cfg.endpoint); localStorage.setItem('camera-method',cfg.method); localStorage.setItem('camera-field',cfg.field); document.querySelector('#backdrop').classList.remove('open'); status(cfg.endpoint?'Endpoint saved · photos upload after capture':'No endpoint set · photos stay on this device'); };
+    // Aura's published camera recipe uses getUserMedia. On an allowed HTTPS page,
+    // Aura Browser/AuraClip supplies its native bridge and can skip WebKit's extra prompt.
+    if(window.Aura) Aura.capabilities().then(caps=>{ if(caps?.appClip) document.body.classList.add('in-appclip'); }).catch(()=>{});
+    if(!navigator.mediaDevices?.getUserMedia) status('Open this page over HTTPS to use the camera','error');
+  </script>
+</body>
+</html>
+

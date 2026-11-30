@@ -205,7 +205,7 @@
       const connected=!!auraLink?.connected;
       const selectedIsReady=!!remotePeerId&&remoteReadyPeers.has(remotePeerId);
       peerPicker.classList.toggle('hidden',remotePeers.size<2);
-      peerPicker.replaceChildren(...[...remotePeers].map(([id,name])=>new Option(name,id)));
+      peerPicker.replaceChildren(...[...remotePeers].map(([id,name])=>new Option(`${name} · ${id.slice(-4)}`,id)));
       if(remotePeerId&&remotePeers.has(remotePeerId)) peerPicker.value=remotePeerId;
       remotePhotoOpen=selectedIsReady;
       button.disabled=!(connected&&selectedIsReady);

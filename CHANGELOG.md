@@ -8,6 +8,7 @@
 - Aura volume-button trigger in full-screen photo view, with a 2.7-second visual glitch and synthesized static before attempting to close the App Clip.
 - Responsive viewport sizing for different phone screen sizes and orientations.
 - Default JPEG upload to the configured API endpoint using the `photo` multipart field.
+- Hidden timing settings for the pre-glitch delay and glitch duration, stored on the device.
 
 ### Changed
 

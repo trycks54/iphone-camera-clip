@@ -1,20 +1,43 @@
-# Camera Clip
+# iPhone Camera Clip
 
-A single-file iPhone-style camera prototype designed for Aura Browser and AuraClip.
+A static, mobile-first camera page styled after the supplied iPhone Camera reference. It runs over HTTPS in Aura Browser and can be opened as an AuraClip App Clip.
 
-## Run
+**Live app:** <https://trycks54.github.io/iphone-camera-clip/>
 
-Serve this folder over HTTPS. On iPhone, open it in Aura Browser or as the page launched by AuraClip. On launch, the camera permission is requested first; AuraClip then checks Bluetooth state to request its iOS permission without scanning or pairing. Both permissions are needed for the camera and volume-trigger close behavior.
+## Features
 
-## Photo uploads
+- Opens the live camera view on launch, with rear/front camera switching.
+- Provides capture, zoom, torch where supported, and a framing grid.
+- Uploads each captured JPEG immediately to the configured API.
+- Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
+- In AuraClip, either hardware volume button starts a 2.7-second visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
+- Adjusts the camera layout to the available screen size and orientation.
 
-Each capture is sent immediately with `POST` as `multipart/form-data`, using the `photo` file field, to `https://api.svenweb.cc/api/images/uploaded?link_id=RMT`. The API must allow CORS from the hosted site.
+## Run and deploy
 
-Tap the lower-left thumbnail to view the latest photo full-screen. Swipe down to return to the live camera. A web page can’t silently write directly into the iOS Photos library; that requires a native iOS app with PhotoKit permission.
+The camera requires a secure HTTPS origin. Open the live app above on an iPhone, or serve this folder locally through HTTPS. GitHub Pages publishes the repository root from the `main` branch.
 
-While a photo is full-screen in AuraClip, either hardware volume button triggers a 2.7-second visual glitch and synthesized static, then calls AuraKit to close the App Clip. Volume triggers require Aura 1.9 or later. AuraKit closes the App Clip through a Bluetooth-based helper, which may show an iOS Bluetooth permission prompt and requires Bluetooth to be enabled and allowed.
+## Permissions and AuraClip compatibility
 
-## GitHub Pages
+On launch, the page requests camera access first. When running as an allowed AuraClip page, it then checks Aura's Bluetooth state to trigger the iOS Bluetooth permission request. This state check does not scan for or pair with devices.
 
-This static site is published from the repository root on `main` with GitHub Pages.
+The volume trigger requires Aura 1.9 or later. The close helper uses Aura's Bluetooth bridge; Bluetooth must be enabled and allowed for the App Clip to close. If permission is denied or Bluetooth is unavailable, AuraKit may be unable to close the App Clip. Outside AuraClip, the hardware volume trigger is unavailable.
+
+AuraKit is loaded from a pinned version of the [AuraKit repository](https://github.com/splitter77/aura_framework) via jsDelivr.
+
+## Photo upload API
+
+The app sends each photo as an HTTP `POST` request using `multipart/form-data`:
+
+- **Endpoint:** `https://api.svenweb.cc/api/images/uploaded?link_id=RMT`
+- **File field:** `photo`
+- **Format:** JPEG
+
+The API must permit browser requests from the GitHub Pages origin through CORS. The endpoint is set in the page source; the app does not ask the user to enter an endpoint.
+
+## Photo library note
+
+Captured photos upload to the API, but this web page cannot silently save images into the iOS Photos library. Direct Photos-library saving requires a native iOS app with PhotoKit permission.
+
+See [CHANGELOG.md](CHANGELOG.md) for the project history.
 

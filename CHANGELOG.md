@@ -4,6 +4,7 @@
 
 ### Added
 
+- Thinner clear top safe area with the four camera controls positioned beneath it; reduced the bottom glass bar's tint and height.
 - Translucent safe-area glass bars at the top and bottom, with the four camera controls raised higher.
 - Glass-material camera controls based on the supplied iOS camera reference, including a frosted mode bar, translucent circular controls, and a reflective shutter button.
 - Dedicated Aura Browser remote standby screen with target status, selected App Clip, on-screen trigger, and physical volume buttons armed only while standby is active and the target photo is open.

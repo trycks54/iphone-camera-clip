@@ -4,6 +4,7 @@
 
 ### Added
 
+- Capped the top and bottom safe-area heights and changed their overlays to translucent black so the live camera extends behind them.
 - Thinner clear top safe area with the four camera controls positioned beneath it; reduced the bottom glass bar's tint and height.
 - Translucent safe-area glass bars at the top and bottom, with the four camera controls raised higher.
 - Glass-material camera controls based on the supplied iOS camera reference, including a frosted mode bar, translucent circular controls, and a reflective shutter button.

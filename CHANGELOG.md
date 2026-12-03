@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Removed the top remote-control pill; hold the nine-dot camera control to enter standby.
+
 - Replaced the camera-switch glyph with the exact icon cropped from the supplied reference.
 
 - Aura Browser opens directly to black standby with a lower-right hold gesture to return to camera; the browser camera stays off until then.

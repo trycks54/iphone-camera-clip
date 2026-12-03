@@ -65,7 +65,7 @@
     .status { position:absolute;z-index:5;bottom:calc(max(env(safe-area-inset-bottom), 0px) + 21.5cqh);left:50%;transform:translateX(-50%);font-size:.95cqh;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
     .status:empty { display:none; }
     .status[data-kind="ok"] { color:#b9f4c2; } .status[data-kind="error"] { color:#ffb4a9; }
-    .remote-dock { position:absolute;z-index:5;top:15cqh;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;max-width:92%;padding:6px 7px 6px 12px;border:1px solid #ffffff20;border-radius:26px;background:#151516e8;backdrop-filter:blur(12px);white-space:nowrap; }
+    .remote-dock { display:none!important; }
     .remote-state { max-width:45vw;overflow:hidden;text-overflow:ellipsis;color:#ccc;font-size:1cqh; }
     .remote-trigger { padding:8px 13px;border:0;border-radius:20px;background:#f5d21a;color:#15120a;font-size:1.05cqh;font-weight:700;cursor:pointer; }
     .remote-trigger:disabled { opacity:.45;cursor:default; }
@@ -131,7 +131,7 @@
     <div class="controls">
       <button class="side-control left" id="portrait" aria-label="Portrait aperture">ƒ</button>
       <button class="shutter" id="capture" aria-label="Take photo"></button>
-      <button class="side-control right" id="cameraTools" aria-label="Camera controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="18" cy="6" r="1.8"/><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/><circle cx="6" cy="18" r="1.8"/><circle cx="12" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/></svg></button>
+      <button class="side-control right" id="cameraTools" aria-label="Camera controls. Hold to enter standby"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="18" cy="6" r="1.8"/><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/><circle cx="6" cy="18" r="1.8"/><circle cx="12" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/></svg></button>
     </div>
     <footer class="bottombar">
       <button class="thumb" id="thumbnail" aria-label="Open latest photo"><span>▧</span></button>
@@ -360,6 +360,7 @@
       updateRemoteControl();
     }
     function exitRemoteStandby() {
+      cameraToolsHoldFired=false;
       remoteStandbyActive=false;
       stopStandbyApiPolling();
       document.body.classList.remove('remote-standby');
@@ -469,7 +470,6 @@
     document.querySelector('#secretSettings').addEventListener('click',event=>{ if(event.target===event.currentTarget) closeSecretSettings(true); });
     document.addEventListener('keydown',event=>{ if(event.key==='Escape') closeSecretSettings(true); });
     document.querySelector('#triggerRemote').onclick=triggerRemoteAppClip;
-    document.querySelector('#enterStandby').onclick=enterRemoteStandby;
     const standbyScreen=document.querySelector('#standbyScreen');
     let standbyHoldTimer=null;
     standbyScreen.addEventListener('pointerdown',event=>{
@@ -495,7 +495,19 @@
     },{passive:true});
     document.querySelector('#grid').classList.toggle('off',false);
     document.querySelector('#portrait').onclick=()=>document.querySelector('#grid').classList.toggle('off');
-    document.querySelector('#cameraTools').onclick=()=>document.querySelector('#grid').classList.toggle('off');
+    const cameraToolsButton=document.querySelector('#cameraTools');
+    let cameraToolsHoldTimer=null, cameraToolsHoldFired=false;
+    cameraToolsButton.addEventListener('pointerdown',event=>{
+      cameraToolsHoldFired=false;
+      if(!auraEnvironment?.browser) return;
+      try { cameraToolsButton.setPointerCapture(event.pointerId); } catch(error) {}
+      cameraToolsHoldTimer=setTimeout(()=>{ cameraToolsHoldTimer=null; cameraToolsHoldFired=true; enterRemoteStandby(); },850);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(type=>cameraToolsButton.addEventListener(type,()=>{ clearTimeout(cameraToolsHoldTimer); cameraToolsHoldTimer=null; }));
+    cameraToolsButton.addEventListener('click',event=>{
+      if(cameraToolsHoldFired) { event.preventDefault(); cameraToolsHoldFired=false; return; }
+      document.querySelector('#grid').classList.toggle('off');
+    });
     document.querySelector('#flash').onclick=async event=>{
       const button=event.currentTarget, track=stream?.getVideoTracks()[0], next=!button.classList.contains('flash-on');
       button.classList.toggle('flash-on',next);

@@ -218,7 +218,7 @@
     function playShutterSound() {
       try {
         shutterSound.pause();
-        shutterSound.currentTime=0;
+        if(shutterSound.readyState>0) shutterSound.currentTime=0;
         const playback=shutterSound.play();
         if(playback?.catch) playback.catch(error=>console.warn('Shutter sound could not play:',error.message));
       } catch(error) { console.warn('Shutter sound could not play:',error.message); }

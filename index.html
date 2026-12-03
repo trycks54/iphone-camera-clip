@@ -46,9 +46,9 @@
     .zoom button.active { width:4.1cqh;height:4.1cqh;background:linear-gradient(145deg,#505053d9,#242426d9);color:#f5d21a;border:1px solid #ffffff33;box-shadow:inset 0 1px 1px #ffffff38,0 5px 16px #0005;backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6); }
     .controls { position:absolute; z-index:4; left:0; right:0; bottom:max(env(safe-area-inset-bottom), 12.1cqh); height:8.6cqh; display:flex;align-items:center;justify-content:center; }
     .side-control { position:absolute; top:50%;transform:translateY(-50%);width:5.2cqh;height:5.2cqh;border:1px solid #ffffff2b;border-radius:50%;background:linear-gradient(145deg,#55565bbd,#202023a8 66%);color:white;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 1px 1px #ffffff38,0 6px 18px #0005;backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5); }
-    .side-control.left { left:13.5%;border:1.5px solid #f5cf25;background:linear-gradient(145deg,#30302fdd,#161617db);color:#f5cf25; }
+    .side-control.left { left:13.5%;font-family:Georgia,serif;font-style:italic;font-size:2.35cqh; }
     .side-control.right { right:13.5%; }
-    .side-control.left svg { fill:#f5cf25;stroke:#f5cf25; }
+    .side-control.left svg { fill:#fff;stroke:#fff; }
     .side-control svg { width:2.1cqh;height:2.1cqh;fill:#fff;stroke:#fff;stroke-width:1.2; }
     .shutter { width:8.8cqh;height:8.8cqh;border:.5cqh solid #000;border-radius:50%;background:#fff;outline:.35cqh solid #fff;outline-offset:0;box-shadow:0 0 0 .12cqh #0008,0 7px 18px #0007;cursor:pointer;transition:transform .1s ease,box-shadow .1s ease; }
     .shutter:active { transform:scale(.92);box-shadow:0 0 0 .12cqh #0008,inset 0 2px 4px #bbb,0 3px 10px #0007; }
@@ -145,8 +145,9 @@
       <button data-zoom="5" aria-label="5 times zoom">5</button>
     </div>
     <div class="controls">
-      <button class="side-control left" id="portrait" aria-label="Portrait aperture"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M12 12c-2.5-2.1-5.6-1.4-5.7.6-.1 1.6 1.6 2.5 3.1 1.7-1.1 1.5-.3 3.1 1.3 3.1.9 0 1.4-.7 1.3-1.8.1 1.1.7 1.8 1.6 1.8 1.5 0 2.3-1.6 1.2-3.1 1.5.8 3.2-.1 3.1-1.7-.1-2-3.2-2.7-5.7-.6Z" fill="currentColor" stroke="none"/><path d="M12 11.7V7.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+      <button class="side-control left" id="portrait" aria-label="Portrait aperture">ƒ</button>
       <button class="shutter" id="capture" aria-label="Take photo"></button>
+      <button class="side-control right" id="cameraTools" aria-label="Camera controls"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="1.8"/><circle cx="12" cy="6" r="1.8"/><circle cx="18" cy="6" r="1.8"/><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/><circle cx="6" cy="18" r="1.8"/><circle cx="12" cy="18" r="1.8"/><circle cx="18" cy="18" r="1.8"/></svg></button>
     </div>
     <footer class="bottombar">
       <button class="thumb" id="thumbnail" aria-label="Open latest photo"><span>▧</span></button>
@@ -427,6 +428,7 @@
     },{passive:true});
     document.querySelector('#grid').classList.toggle('off',false);
     document.querySelector('#portrait').onclick=()=>document.querySelector('#grid').classList.toggle('off');
+    document.querySelector('#cameraTools').onclick=()=>document.querySelector('#grid').classList.toggle('off');
     document.querySelector('#flash').onclick=async event=>{
       const button=event.currentTarget, track=stream?.getVideoTracks()[0], next=!button.classList.contains('flash-on');
       button.classList.toggle('flash-on',next);

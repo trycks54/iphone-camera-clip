@@ -272,8 +272,14 @@
         if(response.ok&&contentType.startsWith('image/')) {
           const imageBytes=await response.arrayBuffer();
           if(imageBytes.byteLength) {
-            const digest=await crypto.subtle.digest('SHA-256',imageBytes);
-            fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+            if(window.crypto?.subtle) {
+              const digest=await window.crypto.subtle.digest('SHA-256',imageBytes);
+              fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+            } else {
+              let hash=2166136261;
+              for(const byte of new Uint8Array(imageBytes)) hash=Math.imul(hash^byte,16777619);
+              fingerprint=`${imageBytes.byteLength}:${(hash>>>0).toString(16)}`;
+            }
           }
         }
       } catch(error) {}

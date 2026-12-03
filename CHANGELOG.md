@@ -4,7 +4,7 @@
 
 ### Added
 
-- Synthesized two-part mechanical shutter sound and quick white screen blink on photo capture.
+- MyInstants iPhone shutter sound and a quick full-black capture blink.
 
 ## 2026-12-01
 

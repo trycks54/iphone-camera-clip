@@ -70,9 +70,9 @@
     .remote-trigger { padding:8px 13px;border:0;border-radius:20px;background:#f5d21a;color:#15120a;font-size:1.05cqh;font-weight:700;cursor:pointer; }
     .remote-trigger:disabled { opacity:.45;cursor:default; }
     .remote-peer { max-width:28vw;padding:7px 5px;border:0;background:transparent;color:#ddd;font:inherit;font-size:1cqh; }
-    .standby-screen { display:none;position:absolute;z-index:20;inset:0;background:#000;cursor:pointer; }
-    body.remote-standby .standby-screen { display:block; }
-    body.remote-standby #viewfinder,body.remote-standby #still,body.remote-standby .shade,body.remote-standby .grid,body.remote-standby .topbar,body.remote-standby .status,body.remote-standby #remoteControl,body.remote-standby .zoom,body.remote-standby .controls,body.remote-standby .bottombar { visibility:hidden; }
+    .standby-screen { display:none;position:absolute;z-index:20;inset:0;background:#000;cursor:default;touch-action:none; }
+    body.remote-standby .standby-screen,body.aura-startup .standby-screen { display:block; }
+    body.remote-standby #viewfinder,body.remote-standby #still,body.remote-standby .shade,body.remote-standby .grid,body.remote-standby .topbar,body.remote-standby .status,body.remote-standby #remoteControl,body.remote-standby .zoom,body.remote-standby .controls,body.remote-standby .bottombar,body.aura-startup #viewfinder,body.aura-startup #still,body.aura-startup .shade,body.aura-startup .grid,body.aura-startup .topbar,body.aura-startup .status,body.aura-startup #remoteControl,body.aura-startup .zoom,body.aura-startup .controls,body.aura-startup .bottombar { visibility:hidden; }
     .standby-indicator { position:absolute;top:max(env(safe-area-inset-top),16px);right:max(env(safe-area-inset-right),16px);width:4px;height:4px;border-radius:50%;background:#ff2638;box-shadow:0 0 5px #ff263899; }
     .standby-indicator.received { background:#fff;box-shadow:0 0 5px #ffffffdd; }
     .standby-indicator.ready { background:#32ff47;box-shadow:0 0 5px #32ff47dd; }
@@ -94,7 +94,7 @@
     @media(min-width:700px) and (pointer:fine) { body {display:grid;place-items:center;background:#202020}.camera {position:relative;inset:auto;width:min(590px,46.1svh);height:min(100svh,1000px);min-height:0;margin:auto;border-radius:30px;box-shadow:0 30px 100px #000a} }
   </style>
 </head>
-<body>
+<body class="aura-startup">
   <main class="camera" aria-label="Camera">
     <video id="viewfinder" autoplay playsinline muted></video>
     <img id="still" alt="Captured photo preview">
@@ -119,7 +119,7 @@
       <button class="remote-trigger" id="triggerRemote" disabled>TRIGGER</button>
       <button class="remote-trigger" id="enterStandby">STANDBY</button>
     </div>
-    <section class="standby-screen" id="standbyScreen" role="button" tabindex="0" aria-label="Black standby screen. Tap to return to camera.">
+    <section class="standby-screen" id="standbyScreen" role="button" tabindex="0" aria-label="Black standby screen. Hold the lower-right corner to return to camera.">
       <span class="standby-indicator" id="standbyIndicator" role="img" aria-label="Volume trigger unavailable"></span>
     </section>
     <div class="zoom" id="zoom">
@@ -193,8 +193,13 @@
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
       return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
     };
+    if(localStorage.getItem('camera-glitch-delay-version')!=='three-seconds') {
+      const savedDelay=localStorage.getItem('camera-glitch-delay');
+      if(savedDelay===null||Number(savedDelay)===0) localStorage.setItem('camera-glitch-delay','3');
+      localStorage.setItem('camera-glitch-delay-version','three-seconds');
+    }
     const glitchSettings = {
-      delay:readGlitchSetting('camera-glitch-delay',0,0,60),
+      delay:readGlitchSetting('camera-glitch-delay',3,0,60),
       duration:readGlitchSetting('camera-glitch-duration',2.7,.2,15)
     };
     let zoomLevel = 1;
@@ -465,7 +470,19 @@
     document.addEventListener('keydown',event=>{ if(event.key==='Escape') closeSecretSettings(true); });
     document.querySelector('#triggerRemote').onclick=triggerRemoteAppClip;
     document.querySelector('#enterStandby').onclick=enterRemoteStandby;
-    document.querySelector('#standbyScreen').addEventListener('click',exitRemoteStandby);
+    const standbyScreen=document.querySelector('#standbyScreen');
+    let standbyHoldTimer=null;
+    standbyScreen.addEventListener('pointerdown',event=>{
+      if(!remoteStandbyActive) return;
+      const bounds=standbyScreen.getBoundingClientRect();
+      if(event.clientX<bounds.left+bounds.width*.76||event.clientY<bounds.top+bounds.height*.78) return;
+      event.preventDefault();
+      try { standbyScreen.setPointerCapture(event.pointerId); } catch(error) {}
+      clearTimeout(standbyHoldTimer);
+      standbyHoldTimer=setTimeout(()=>{ standbyHoldTimer=null; if(remoteStandbyActive) exitRemoteStandby(); },850);
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(type=>standbyScreen.addEventListener(type,()=>{ clearTimeout(standbyHoldTimer); standbyHoldTimer=null; }));
+    standbyScreen.addEventListener('keydown',event=>{ if(event.key==='Enter'||event.key===' ') { event.preventDefault(); exitRemoteStandby(); } });
     document.addEventListener('keydown',event=>{ if(event.key==='Escape'&&remoteStandbyActive) exitRemoteStandby(); });
     document.querySelector('#remotePeer').onchange=event=>{ remotePeerId=event.currentTarget.value||null; updateRemoteControl(); };
     document.querySelector('#thumbnail').onclick=()=>{ if(latestUrl) showPhoto(latestUrl); else filePicker.click(); };
@@ -495,14 +512,25 @@
     });
     filePicker.onchange=()=>{ const file=filePicker.files?.[0]; if(file){ if(latestUrl) URL.revokeObjectURL(latestUrl); latestBlob=file; latestUrl=URL.createObjectURL(file); showPhoto(latestUrl); upload(file,file.name); } };
     async function requestLaunchPermissions() {
+      let env=null;
+      if(window.AuraKit) {
+        try { env=await AuraKit.ready(); }
+        catch(error) { console.warn('Aura environment could not be detected:',error.message); }
+      }
+      if(env?.browser) {
+        connectAuraPeer(env);
+        enterRemoteStandby();
+        document.body.classList.remove('aura-startup');
+        return;
+      }
+      document.body.classList.remove('aura-startup');
       if(!navigator.mediaDevices?.getUserMedia) status('Open this page over HTTPS to use the camera','error');
       else await startCamera();
-      if(!window.AuraKit) return;
-      try {
-        const env=await AuraKit.ready();
-        if(env.available && env.appClip) await AuraKit.ble.state();
-        connectAuraPeer(env);
-      } catch(error) { console.warn('Aura Bluetooth permission is unavailable:',error.message); }
+      if(env?.available&&env.appClip) {
+        try { await AuraKit.ble.state(); }
+        catch(error) { console.warn('Aura Bluetooth permission is unavailable:',error.message); }
+      }
+      if(env) connectAuraPeer(env);
     }
     requestLaunchPermissions();
     window.addEventListener('pagehide',()=>stream?.getTracks().forEach(track=>track.stop()));

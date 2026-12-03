@@ -18,7 +18,7 @@
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
     body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) infinite; filter:contrast(1.5) saturate(1.8); }
-    .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#fff;opacity:0; }
+    .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#000;opacity:0; }
     body.shutter-active .camera::after { animation:camera-screen-blink .14s ease-out both; }
     @keyframes camera-screen-blink { 0% { opacity:0; } 12% { opacity:.88; } 36% { opacity:.58; } 100% { opacity:0; } }
     .shutter.firing { animation:shutter-press .42s cubic-bezier(.2,.8,.2,1) both; }
@@ -174,6 +174,8 @@
     const filePicker = document.querySelector('#filePicker');
     let stream = null, facing = 'environment', latestUrl = null, latestBlob = null;
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
+    const shutterSound = new Audio('https://www.myinstants.com/media/sounds/iphone-camerascreenshot-shutter-shot-apple-sound-sound-effect-for-editing.mp3');
+    shutterSound.preload='auto';
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
@@ -214,25 +216,12 @@
       catch { /* Audio is optional on browsers without Web Audio support. */ }
     }
     function playShutterSound() {
-      prepareGlitchAudio();
-      const ctx=glitchAudioContext;
-      if(!ctx) return;
-      const start=ctx.currentTime, duration=.095, samples=Math.floor(ctx.sampleRate*duration);
-      const buffer=ctx.createBuffer(1,samples,ctx.sampleRate), data=buffer.getChannelData(0);
-      for(let i=0;i<samples;i++) data[i]=(Math.random()*2-1)*(1-i/samples);
-      const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
-      source.buffer=buffer; filter.type='lowpass'; filter.frequency.setValueAtTime(2600,start); filter.frequency.exponentialRampToValueAtTime(650,start+duration);
-      gain.gain.setValueAtTime(.0001,start); gain.gain.linearRampToValueAtTime(.16,start+.004); gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-      source.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-      const click=ctx.createOscillator(), clickGain=ctx.createGain();
-      click.type='triangle'; click.frequency.setValueAtTime(1450,start); click.frequency.exponentialRampToValueAtTime(280,start+.018);
-      clickGain.gain.setValueAtTime(.0001,start); clickGain.gain.linearRampToValueAtTime(.13,start+.002); clickGain.gain.exponentialRampToValueAtTime(.0001,start+.022);
-      click.connect(clickGain); clickGain.connect(ctx.destination);
-      const release=ctx.createOscillator(), releaseGain=ctx.createGain();
-      release.type='triangle'; release.frequency.setValueAtTime(760,start+.036); release.frequency.exponentialRampToValueAtTime(190,start+.058);
-      releaseGain.gain.setValueAtTime(.0001,start+.036); releaseGain.gain.linearRampToValueAtTime(.075,start+.038); releaseGain.gain.exponentialRampToValueAtTime(.0001,start+.062);
-      release.connect(releaseGain); releaseGain.connect(ctx.destination);
-      ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration); click.start(start); click.stop(start+.025); release.start(start+.036); release.stop(start+.066);
+      try {
+        shutterSound.pause();
+        shutterSound.currentTime=0;
+        const playback=shutterSound.play();
+        if(playback?.catch) playback.catch(error=>console.warn('Shutter sound could not play:',error.message));
+      } catch(error) { console.warn('Shutter sound could not play:',error.message); }
     }
     function animateShutter() {
       const button=document.querySelector('#capture');

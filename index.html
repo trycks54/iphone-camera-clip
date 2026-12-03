@@ -188,7 +188,7 @@
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
-    let standbyApiReceived=false, standbyPollTimer=null;
+    let standbyApiReceived=false, standbyPollTimer=null, standbyPollGeneration=0, standbyPollPending=false;
     const readGlitchSetting = (key, fallback, min, max) => {
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
       return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
@@ -262,29 +262,35 @@
       if(!auraEnvironment?.appClip || !auraLink?.connected) return;
       auraLink.send('camera-preview',{open:document.body.classList.contains('photo-preview')&&!volumeQuitPending}).catch(()=>{});
     }
-    async function pollStandbyPhotoApi() {
-      if(!remoteStandbyActive||!auraEnvironment?.browser) return;
+    async function pollStandbyPhotoApi(generation=standbyPollGeneration) {
+      if(!remoteStandbyActive||!auraEnvironment?.browser||standbyPollPending) return;
+      standbyPollPending=true;
       try {
         const response=await fetch(uploadEndpoint,{method:'HEAD',mode:'cors',cache:'no-store'});
         const contentType=(response.headers.get('content-type')||'').toLowerCase();
         const contentLength=Number(response.headers.get('content-length')||0);
-        standbyApiReceived=response.ok&&contentType.startsWith('image/')&&contentLength>0;
+        if(generation===standbyPollGeneration&&remoteStandbyActive) standbyApiReceived=response.ok&&contentType.startsWith('image/')&&contentLength>0;
       } catch(error) {
-        standbyApiReceived=false;
+        if(generation===standbyPollGeneration) standbyApiReceived=false;
+      } finally {
+        standbyPollPending=false;
+        if(generation===standbyPollGeneration) updateStandbyIndicator();
       }
-      updateStandbyIndicator();
     }
     function startStandbyApiPolling() {
       clearInterval(standbyPollTimer);
+      const generation=++standbyPollGeneration;
       standbyApiReceived=false;
-      pollStandbyPhotoApi();
-      standbyPollTimer=setInterval(pollStandbyPhotoApi,2000);
+      pollStandbyPhotoApi(generation);
+      standbyPollTimer=setInterval(()=>pollStandbyPhotoApi(generation),2000);
       updateStandbyIndicator();
     }
     function stopStandbyApiPolling() {
+      standbyPollGeneration++;
       clearInterval(standbyPollTimer);
       standbyPollTimer=null;
       standbyApiReceived=false;
+      updateStandbyIndicator();
     }
     function updateStandbyIndicator() {
       const indicator=document.querySelector('#standbyIndicator');

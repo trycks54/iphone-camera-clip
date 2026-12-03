@@ -9,7 +9,7 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 - Opens the live camera view on launch, with rear/front camera switching.
 - Provides capture, zoom, torch where supported, and a framing grid.
 - Uses translucent glass-style controls, a white shutter button with a black inner border and white outer ring, and a frosted mode selector based on the supplied references.
-- Plays the linked iPhone shutter sound from MyInstants and briefly blinks the camera screen black when taking a photo. Adds translucent safe-area bars at the top and bottom, with the top camera controls raised clear of the island area.
+- Preloads the selected MyInstants iPhone shutter sound from the app’s local assets, then briefly blinks the camera screen black when taking a photo. Adds translucent safe-area bars at the top and bottom, with the top camera controls raised clear of the island area.
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
 - In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.

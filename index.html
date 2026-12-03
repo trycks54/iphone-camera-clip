@@ -177,6 +177,26 @@
     const shutterSound = new Audio(new URL('assets/iphone-camera-shutter.mp3',location.href).href);
     shutterSound.preload='auto';
     shutterSound.load();
+    let shutterAudioContext=null, shutterAudioGain=null, shutterAudioSource=null;
+    function prepareShutterAudioGain() {
+      const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContextClass) return false;
+      try {
+        if(!shutterAudioContext) {
+          shutterAudioContext=new AudioContextClass();
+          shutterAudioGain=shutterAudioContext.createGain();
+          shutterAudioGain.gain.value=.18;
+          shutterAudioSource=shutterAudioContext.createMediaElementSource(shutterSound);
+          shutterAudioSource.connect(shutterAudioGain);
+          shutterAudioGain.connect(shutterAudioContext.destination);
+        }
+        if(shutterAudioContext.state==='suspended') shutterAudioContext.resume().catch(()=>{});
+        return true;
+      } catch(error) {
+        console.warn('Fixed shutter gain unavailable:',error.message);
+        return false;
+      }
+    }
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
@@ -218,6 +238,8 @@
     }
     function playShutterSound() {
       try {
+        const hasFixedGain=prepareShutterAudioGain();
+        if(!hasFixedGain) shutterSound.volume=.18;
         shutterSound.pause();
         if(shutterSound.readyState>0) shutterSound.currentTime=0;
         const playback=shutterSound.play();

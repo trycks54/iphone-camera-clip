@@ -4,6 +4,7 @@
 
 ### Added
 
+- Updated the shutter button to match the supplied white disk, black border, white outline, and press scale.
 - MyInstants iPhone shutter sound and a quick full-black capture blink.
 
 ## 2026-12-01

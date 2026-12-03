@@ -4,7 +4,7 @@
 
 ### Added
 
-- Synthesized mechanical shutter sound and aperture close/open animation on photo capture.
+- Synthesized two-part mechanical shutter sound and quick white screen blink on photo capture.
 
 ## 2026-12-01
 

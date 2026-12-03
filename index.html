@@ -20,7 +20,7 @@
     body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) infinite; filter:contrast(1.5) saturate(1.8); }
     .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#000;opacity:0; }
     body.shutter-active .camera::after { animation:camera-screen-blink .14s ease-out both; }
-    @keyframes camera-screen-blink { 0% { opacity:0; } 12% { opacity:.88; } 36% { opacity:.58; } 100% { opacity:0; } }
+    @keyframes camera-screen-blink { 0% { opacity:0; } 10% { opacity:1; } 24% { opacity:1; } 48% { opacity:.2; } 100% { opacity:0; } }
     .shutter.firing { animation:shutter-press .42s cubic-bezier(.2,.8,.2,1) both; }
     @keyframes shutter-press { 0%,100% { transform:scale(1); } 18%,52% { transform:scale(.92); } 64% { transform:scale(1.035); } 78% { transform:scale(1); } }
     @media (prefers-reduced-motion:reduce) { body.shutter-active .camera::after,.shutter.firing { animation-duration:.12s; } }

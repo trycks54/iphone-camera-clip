@@ -4,7 +4,7 @@
 
 ### Updated
 
-- Standby dot is 4 px: red while waiting, white after the App Clip receives API success, and green when the Aura Browser volume watcher is armed; the browser camera stream stops during standby.
+- Standby dot is 4 px: red while waiting, white when 2-second HEAD polling confirms the API is serving an uploaded image, and green when the Aura Browser volume watcher is armed; the browser camera stream stops during standby.
 - Simplified Aura Browser standby to a black screen with an upper-right red/green dot reflecting whether the volume watcher is armed; tap the screen to exit.
 - Matched the supplied camera reference with translucent safe-area bars, the white ƒ icon, nine-dot control, and ringed shutter button.
 - Lowered the shutter sound playback gain without altering the supplied MP3.

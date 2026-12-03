@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Replaced the camera-switch glyph with the exact icon cropped from the supplied reference.
+
 - Aura Browser opens directly to black standby with a lower-right hold gesture to return to camera; the browser camera stays off until then.
 - The pre-glitch delay now defaults to 3 seconds and upgrades the previous saved zero-second default.
 

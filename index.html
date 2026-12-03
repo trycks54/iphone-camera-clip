@@ -61,7 +61,7 @@
     .thumb,.flip { width:5.2cqh;height:5.2cqh;border:1px solid #ffffff28;border-radius:50%;background:linear-gradient(145deg,#ffffff20,#202023a8 72%);overflow:hidden;display:grid;place-items:center;color:#eee;cursor:pointer;box-shadow:inset 0 1px 1px #ffffff30,0 5px 15px #0005;backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6); }
     .thumb img { width:100%;height:100%;object-fit:cover; }
     .thumb span { font-size:14px;opacity:.8; }
-    .flip svg { width:2.45cqh;height:2.45cqh;stroke:#fff;fill:none;stroke-width:1.8; }
+    .flip img { width:2.45cqh;height:2.45cqh;object-fit:contain;display:block; }
     .status { position:absolute;z-index:5;bottom:calc(max(env(safe-area-inset-bottom), 0px) + 21.5cqh);left:50%;transform:translateX(-50%);font-size:.95cqh;color:#ddd;white-space:nowrap;text-shadow:0 1px 5px #000; }
     .status:empty { display:none; }
     .status[data-kind="ok"] { color:#b9f4c2; } .status[data-kind="error"] { color:#ffb4a9; }
@@ -137,7 +137,7 @@
       <button class="thumb" id="thumbnail" aria-label="Open latest photo"><span>▧</span></button>
       <nav class="modes"><span data-mode="VIDEO">VIDEO</span><span class="active" data-mode="PHOTO">PHOTO</span><span data-mode="SIRI">SIRI</span></nav>
       <button class="flip" id="switchCamera" aria-label="Switch camera">
-        <svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 2M4 16l2 2a7 7 0 0 0 12.5-3"/></svg>
+        <img src="assets/camera-switch-icon.png" alt="" aria-hidden="true">
       </button>
     </footer>
     <input id="filePicker" class="hidden" type="file" accept="image/*" capture="environment">

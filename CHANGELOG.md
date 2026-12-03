@@ -4,6 +4,9 @@
 
 ### Updated
 
+- Aura Browser opens directly to black standby with a lower-right hold gesture to return to camera; the browser camera stays off until then.
+- The pre-glitch delay now defaults to 3 seconds and upgrades the previous saved zero-second default.
+
 - Standby dot is 4 px: red while waiting, white only when 2-second API polling detects changed image data, and green when the Aura Browser volume watcher is armed; the browser camera stream stops during standby.
 - Simplified Aura Browser standby to a black screen with an upper-right red/green dot reflecting whether the volume watcher is armed; tap the screen to exit.
 - Matched the supplied camera reference with translucent safe-area bars, the white ƒ icon, nine-dot control, and ringed shutter button.

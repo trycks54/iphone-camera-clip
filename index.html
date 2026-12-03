@@ -176,6 +176,7 @@
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
     const shutterSound = new Audio('https://www.myinstants.com/media/sounds/iphone-camerascreenshot-shutter-shot-apple-sound-sound-effect-for-editing.mp3');
     shutterSound.preload='auto';
+    shutterSound.load();
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;

@@ -73,8 +73,9 @@
     .standby-screen { display:none;position:absolute;z-index:20;inset:0;background:#000;cursor:pointer; }
     body.remote-standby .standby-screen { display:block; }
     body.remote-standby #viewfinder,body.remote-standby #still,body.remote-standby .shade,body.remote-standby .grid,body.remote-standby .topbar,body.remote-standby .status,body.remote-standby #remoteControl,body.remote-standby .zoom,body.remote-standby .controls,body.remote-standby .bottombar { visibility:hidden; }
-    .standby-indicator { position:absolute;top:max(env(safe-area-inset-top),16px);right:max(env(safe-area-inset-right),16px);width:15px;height:15px;border-radius:50%;background:#ff2638;box-shadow:0 0 18px #ff263899; }
-    .standby-indicator.ready { background:#32ff47;box-shadow:0 0 20px #32ff47cc; }
+    .standby-indicator { position:absolute;top:max(env(safe-area-inset-top),16px);right:max(env(safe-area-inset-right),16px);width:4px;height:4px;border-radius:50%;background:#ff2638;box-shadow:0 0 5px #ff263899; }
+    .standby-indicator.received { background:#fff;box-shadow:0 0 5px #ffffffdd; }
+    .standby-indicator.ready { background:#32ff47;box-shadow:0 0 5px #32ff47dd; }
     .secret-settings { display:none;position:fixed;z-index:30;inset:0;align-items:center;justify-content:center;padding:20px;background:#000b; }
     .secret-settings.open { display:flex; }
     .secret-panel { width:min(100%,390px);padding:24px;border:1px solid #ffffff18;border-radius:22px;background:#1a1a1c;box-shadow:0 20px 70px #000b; }
@@ -186,7 +187,8 @@
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
-    const remotePeers = new Map(), remoteReadyPeers = new Set();
+    const remotePeers = new Map(), remoteReadyPeers = new Set(), remoteApiReceivedPeers = new Set();
+    let latestUploadSucceeded=false;
     const readGlitchSetting = (key, fallback, min, max) => {
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
       return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
@@ -258,14 +260,16 @@
     }
     function publishRemotePhotoState() {
       if(!auraEnvironment?.appClip || !auraLink?.connected) return;
-      auraLink.send('camera-preview',{open:document.body.classList.contains('photo-preview')&&!volumeQuitPending}).catch(()=>{});
+      auraLink.send('camera-preview',{open:document.body.classList.contains('photo-preview')&&!volumeQuitPending,apiReceived:latestUploadSucceeded}).catch(()=>{});
     }
     function updateStandbyIndicator() {
       const indicator=document.querySelector('#standbyIndicator');
       if(!indicator) return;
       const ready=!!remoteStandbyActive&&!!auraEnvironment?.browser&&!!volumeWatcher&&!!remotePhotoOpen;
+      const received=!!remotePeerId&&remoteApiReceivedPeers.has(remotePeerId);
       indicator.classList.toggle('ready',ready);
-      indicator.setAttribute('aria-label',ready?'Volume trigger ready':'Volume trigger unavailable');
+      indicator.classList.toggle('received',!ready&&received);
+      indicator.setAttribute('aria-label',ready?'Volume trigger ready':received?'Photo received by API':'Volume trigger unavailable');
     }
     function updateRemoteControl() {
       const dock=document.querySelector('#remoteControl'), button=document.querySelector('#triggerRemote'), label=document.querySelector('#remoteState');
@@ -285,9 +289,14 @@
       updateStandbyIndicator();
       syncVolumeTrigger();
     }
+    function stopBrowserCameraForStandby() {
+      if(stream) { stream.getTracks().forEach(track=>track.stop()); stream=null; }
+      video.srcObject=null;
+    }
     function enterRemoteStandby() {
       if(!auraEnvironment?.browser) return;
       remoteStandbyActive=true;
+      stopBrowserCameraForStandby();
       document.body.classList.add('remote-standby');
       updateRemoteControl();
     }
@@ -295,6 +304,7 @@
       remoteStandbyActive=false;
       document.body.classList.remove('remote-standby');
       syncVolumeTrigger();
+      if(auraEnvironment?.browser&&!stream) startCamera();
     }
     function beginGlitchSequence() {
       if(volumeQuitPending || !document.body.classList.contains('photo-preview')) return;
@@ -320,9 +330,9 @@
         auraLink=AuraKit.link({name:env.appClip?'Camera App Clip':'Camera Browser'});
         auraLink.on('status',updateRemoteControl);
         auraLink.on('connect',peer=>{ if(!env.appClip&&peer?.id) { remotePeers.set(peer.id,peer.name||'App Clip'); if(!remotePeerId) remotePeerId=peer.id; } updateRemoteControl(); publishRemotePhotoState(); });
-        auraLink.on('disconnect',peer=>{ if(!env.appClip&&peer?.id) { remotePeers.delete(peer.id); remoteReadyPeers.delete(peer.id); if(remotePeerId===peer.id) remotePeerId=remotePeers.keys().next().value||null; } updateRemoteControl(); });
+        auraLink.on('disconnect',peer=>{ if(!env.appClip&&peer?.id) { remotePeers.delete(peer.id); remoteReadyPeers.delete(peer.id); remoteApiReceivedPeers.delete(peer.id); if(remotePeerId===peer.id) remotePeerId=remotePeers.keys().next().value||null; } updateRemoteControl(); });
         auraLink.onSync(()=>publishRemotePhotoState());
-        auraLink.onMessage('camera-preview',(state,from)=>{ if(!env.appClip&&from) { if(state?.open) remoteReadyPeers.add(from); else remoteReadyPeers.delete(from); updateRemoteControl(); } });
+        auraLink.onMessage('camera-preview',(state,from)=>{ if(!env.appClip&&from) { if(state?.open) remoteReadyPeers.add(from); else remoteReadyPeers.delete(from); if(state?.apiReceived) remoteApiReceivedPeers.add(from); else remoteApiReceivedPeers.delete(from); updateRemoteControl(); } });
         auraLink.onMessage('remote-trigger',()=>{ if(env.appClip) beginGlitchSequence(); });
         updateRemoteControl();
       } catch(error) { console.warn('Aura peer link is unavailable:',error.message); updateRemoteControl(); }
@@ -352,7 +362,9 @@
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {
         if (stream) stream.getTracks().forEach(t=>t.stop());
-        stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+        const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+        if(remoteStandbyActive&&auraEnvironment?.browser) { nextStream.getTracks().forEach(track=>track.stop()); return; }
+        stream=nextStream;
         video.srcObject=stream; await video.play(); showCamera(); status('');
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
@@ -361,12 +373,20 @@
         const form=new FormData(); form.append('photo', blob, name);
         const response=await fetch(uploadEndpoint,{method:'POST',body:form});
         if(!response.ok) throw new Error(`API returned ${response.status}`);
+        latestUploadSucceeded=true;
+        publishRemotePhotoState();
         status('');
-      } catch(e) { status(`Upload failed · ${e.message || 'check endpoint and CORS'}`, 'error'); }
+      } catch(e) {
+        latestUploadSucceeded=false;
+        publishRemotePhotoState();
+        status(`Upload failed · ${e.message || 'check endpoint and CORS'}`, 'error');
+      }
     }
     function capture() {
       if(!stream || !video.videoWidth) { status('Start the camera first','error'); return; }
       animateShutter(); playShutterSound();
+      latestUploadSucceeded=false;
+      publishRemotePhotoState();
       const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
       const cropZoom=Math.max(1,zoomLevel), cropW=canvas.width/cropZoom, cropH=canvas.height/cropZoom;
       canvas.getContext('2d').drawImage(video,(canvas.width-cropW)/2,(canvas.height-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);

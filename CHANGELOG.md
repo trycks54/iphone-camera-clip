@@ -2,6 +2,12 @@
 
 ## 2026-12-04
 
+### Updated
+
+- Reduced Aura Browser standby to a black screen with an upper-right red/green dot reflecting whether the volume watcher is armed; tap the screen to exit.
+
+## 2026-12-04
+
 ### Added
 
 - Matched the supplied camera reference with darker translucent safe-area bands and the gold flower control.

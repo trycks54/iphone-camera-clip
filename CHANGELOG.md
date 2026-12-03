@@ -5,6 +5,7 @@
 ### Added
 
 - Matched the supplied camera reference with darker translucent safe-area bands and the gold flower control.
+- Restored the white ƒ control, added the nine-dot camera controls button, and matched the shutter rings.
 
 - Updated the shutter button to match the supplied white disk, black border, white outline, and press scale.
 - Bundled MyInstants iPhone shutter MP3 for local preloading and a quick full-black capture blink.

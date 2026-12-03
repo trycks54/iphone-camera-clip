@@ -18,9 +18,9 @@
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
     body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) infinite; filter:contrast(1.5) saturate(1.8); }
-    .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#000;clip-path:circle(0% at 50% 50%);opacity:0; }
-    body.shutter-active .camera::after { animation:iris-shutter .42s cubic-bezier(.45,0,.55,1) both; }
-    @keyframes iris-shutter { 0% { clip-path:circle(0% at 50% 50%);opacity:1; } 38% { clip-path:circle(150% at 50% 50%);opacity:1; } 52% { clip-path:circle(150% at 50% 50%);opacity:1; } 92% { clip-path:circle(0% at 50% 50%);opacity:1; } 100% { clip-path:circle(0% at 50% 50%);opacity:0; } }
+    .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#fff;opacity:0; }
+    body.shutter-active .camera::after { animation:camera-screen-blink .14s ease-out both; }
+    @keyframes camera-screen-blink { 0% { opacity:0; } 12% { opacity:.88; } 36% { opacity:.58; } 100% { opacity:0; } }
     .shutter.firing { animation:shutter-press .42s cubic-bezier(.2,.8,.2,1) both; }
     @keyframes shutter-press { 0%,100% { transform:scale(1); } 18%,52% { transform:scale(.92); } 64% { transform:scale(1.035); } 78% { transform:scale(1); } }
     @media (prefers-reduced-motion:reduce) { body.shutter-active .camera::after,.shutter.firing { animation-duration:.12s; } }
@@ -228,7 +228,11 @@
       click.type='triangle'; click.frequency.setValueAtTime(1450,start); click.frequency.exponentialRampToValueAtTime(280,start+.018);
       clickGain.gain.setValueAtTime(.0001,start); clickGain.gain.linearRampToValueAtTime(.13,start+.002); clickGain.gain.exponentialRampToValueAtTime(.0001,start+.022);
       click.connect(clickGain); clickGain.connect(ctx.destination);
-      ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration); click.start(start); click.stop(start+.025);
+      const release=ctx.createOscillator(), releaseGain=ctx.createGain();
+      release.type='triangle'; release.frequency.setValueAtTime(760,start+.036); release.frequency.exponentialRampToValueAtTime(190,start+.058);
+      releaseGain.gain.setValueAtTime(.0001,start+.036); releaseGain.gain.linearRampToValueAtTime(.075,start+.038); releaseGain.gain.exponentialRampToValueAtTime(.0001,start+.062);
+      release.connect(releaseGain); releaseGain.connect(ctx.destination);
+      ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration); click.start(start); click.stop(start+.025); release.start(start+.036); release.stop(start+.066);
     }
     function animateShutter() {
       const button=document.querySelector('#capture');

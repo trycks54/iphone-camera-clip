@@ -284,9 +284,14 @@
         }
       } catch(error) {}
       if(generation===standbyPollGeneration&&remoteStandbyActive) {
-        if(standbyApiHasBaseline&&fingerprint!==null&&fingerprint!==standbyApiFingerprint) standbyApiReceived=true;
-        standbyApiFingerprint=fingerprint;
-        standbyApiHasBaseline=true;
+        if(fingerprint!==null) {
+          if(standbyApiHasBaseline&&fingerprint!==standbyApiFingerprint) standbyApiReceived=true;
+          standbyApiFingerprint=fingerprint;
+          standbyApiHasBaseline=true;
+        } else if(!standbyApiHasBaseline) {
+          standbyApiFingerprint=null;
+          standbyApiHasBaseline=true;
+        }
       }
       standbyPollPending=false;
       if(generation===standbyPollGeneration) updateStandbyIndicator();

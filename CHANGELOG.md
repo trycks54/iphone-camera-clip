@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04
+
+### Added
+
+- Synthesized mechanical shutter sound and aperture close/open animation on photo capture.
+
 ## 2026-12-01
 
 ### Added

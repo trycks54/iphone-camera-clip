@@ -49,8 +49,8 @@
     .side-control.left { left:13.5%;font-family:Georgia,serif;font-style:italic;font-size:2.35cqh; }
     .side-control.right { right:13.5%; }
     .side-control svg { width:2.1cqh;height:2.1cqh;fill:#fff;stroke:#fff;stroke-width:1.2; }
-    .shutter { width:8.5cqh;height:8.5cqh;border:.38cqh solid #ffffffb8;border-radius:50%;background:linear-gradient(145deg,#fff,#f8f8f8 60%,#e7e7e7);box-shadow:0 0 0 .2cqh #ffffff65,0 0 0 .48cqh #18181bc9,inset 0 1px 1px #fff,0 7px 20px #0007;cursor:pointer;transition:transform .12s,box-shadow .12s; }
-    .shutter:active { transform:scale(.94);box-shadow:0 0 0 .2cqh #ffffff65,0 0 0 .48cqh #18181bc9,inset 0 2px 4px #bbb,0 3px 10px #0007; }
+    .shutter { width:8.8cqh;height:8.8cqh;border:.5cqh solid #000;border-radius:50%;background:#fff;outline:.35cqh solid #fff;outline-offset:0;box-shadow:0 0 0 .12cqh #0008,0 7px 18px #0007;cursor:pointer;transition:transform .1s ease,box-shadow .1s ease; }
+    .shutter:active { transform:scale(.92);box-shadow:0 0 0 .12cqh #0008,inset 0 2px 4px #bbb,0 3px 10px #0007; }
     .bottombar { position:absolute; z-index:4; left:8%; right:8%; bottom:var(--safe-bottom); height:5.3cqh; display:flex;align-items:center;justify-content:space-between; }
     .bottombar::before { content:"";position:absolute;z-index:-1;left:-14vw;right:-14vw;top:-1.8cqh;bottom:calc(0px - var(--safe-bottom));border-top:1px solid #ffffff12;background:linear-gradient(180deg,#00000025,#00000012 55%,#00000008);backdrop-filter:blur(6px) saturate(1.2);-webkit-backdrop-filter:blur(6px) saturate(1.2); }
     .modes { position:absolute;left:50%;transform:translateX(-50%);height:5.15cqh;width:min(51cqh,58vw);display:flex;align-items:center;justify-content:space-around;border:1px solid #ffffff19;border-radius:40px;background:linear-gradient(135deg,#ffffff1b,#ffffff0a 55%,#00000020);color:#c8c8cc;text-transform:uppercase;font-size:1.25cqh;box-shadow:inset 0 1px 1px #ffffff19,0 5px 15px #0003;backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7); }

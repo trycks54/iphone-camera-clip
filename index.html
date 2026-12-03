@@ -174,7 +174,7 @@
     const filePicker = document.querySelector('#filePicker');
     let stream = null, facing = 'environment', latestUrl = null, latestBlob = null;
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
-    const shutterSound = new Audio('https://www.myinstants.com/media/sounds/iphone-camerascreenshot-shutter-shot-apple-sound-sound-effect-for-editing.mp3');
+    const shutterSound = new Audio(new URL('assets/iphone-camera-shutter.mp3',location.href).href);
     shutterSound.preload='auto';
     shutterSound.load();
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };

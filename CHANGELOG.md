@@ -4,17 +4,13 @@
 
 ### Updated
 
-- Reduced Aura Browser standby to a black screen with an upper-right red/green dot reflecting whether the volume watcher is armed; tap the screen to exit.
-
-## 2026-12-04
+- Simplified Aura Browser standby to a black screen with an upper-right red/green dot reflecting whether the volume watcher is armed; tap the screen to exit.
+- Matched the supplied camera reference with translucent safe-area bars, the white ƒ icon, nine-dot control, and ringed shutter button.
+- Lowered the shutter sound playback gain without altering the supplied MP3.
 
 ### Added
 
-- Matched the supplied camera reference with darker translucent safe-area bands and the gold flower control.
-- Restored the white ƒ control, added the nine-dot camera controls button, and matched the shutter rings.
-
-- Updated the shutter button to match the supplied white disk, black border, white outline, and press scale.
-- Bundled MyInstants iPhone shutter MP3 for local preloading and a quick full-black capture blink.
+- Bundled the supplied iPhone shutter sound MP3 for local preloading and a quick capture blink.
 
 ## 2026-12-01
 

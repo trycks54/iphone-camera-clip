@@ -8,7 +8,8 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 
 - Opens the live camera view on launch, with rear/front camera switching.
 - Provides capture, zoom, torch where supported, and a framing grid.
-- Uses translucent glass-style controls, a reflective shutter button, and a frosted mode selector based on the supplied iOS camera reference. Adds translucent safe-area bars at the top and bottom, with the top camera controls raised clear of the island area.
+- Uses translucent glass-style controls, a reflective shutter button, and a frosted mode selector based on the supplied iOS camera reference.
+- Plays a brief synthesized camera shutter sound and animates an aperture close/open when taking a photo. Adds translucent safe-area bars at the top and bottom, with the top camera controls raised clear of the island area.
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
 - In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.

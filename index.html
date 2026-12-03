@@ -12,7 +12,7 @@
     button,input { font:inherit; }
     .camera { --safe-top:min(max(env(safe-area-inset-top),5.2svh),7.5svh); --safe-bottom:min(max(env(safe-area-inset-bottom),3.6svh),5.8svh); position:fixed;inset:0;container-type:size;width:100vw;height:100vh;height:100dvh;min-height:100vh;min-height:100dvh;margin:auto;overflow:hidden;background:#000;isolation:isolate; }
 
-    .camera::before { content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--safe-top);pointer-events:none;background:rgba(0,0,0,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px); }
+    .camera::before { content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--safe-top);pointer-events:none;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px); }
     #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
@@ -46,13 +46,13 @@
     .zoom button.active { width:4.1cqh;height:4.1cqh;background:linear-gradient(145deg,#505053d9,#242426d9);color:#f5d21a;border:1px solid #ffffff33;box-shadow:inset 0 1px 1px #ffffff38,0 5px 16px #0005;backdrop-filter:blur(18px) saturate(1.6);-webkit-backdrop-filter:blur(18px) saturate(1.6); }
     .controls { position:absolute; z-index:4; left:0; right:0; bottom:max(env(safe-area-inset-bottom), 12.1cqh); height:8.6cqh; display:flex;align-items:center;justify-content:center; }
     .side-control { position:absolute; top:50%;transform:translateY(-50%);width:5.2cqh;height:5.2cqh;border:1px solid #ffffff2b;border-radius:50%;background:linear-gradient(145deg,#55565bbd,#202023a8 66%);color:white;display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 1px 1px #ffffff38,0 6px 18px #0005;backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5); }
-    .side-control.left { left:13.5%;font-family:Georgia,serif;font-style:italic;font-size:2.35cqh; }
-    .side-control.right { right:13.5%; }
+    .side-control.left { left:13.5%;border:1.5px solid #f5cf25;background:linear-gradient(145deg,#30302fdd,#161617db);color:#f5cf25; }
+    .side-control.right { right:13.5%; }\n    .side-control.left svg { fill:#f5cf25;stroke:#f5cf25; }
     .side-control svg { width:2.1cqh;height:2.1cqh;fill:#fff;stroke:#fff;stroke-width:1.2; }
     .shutter { width:8.8cqh;height:8.8cqh;border:.5cqh solid #000;border-radius:50%;background:#fff;outline:.35cqh solid #fff;outline-offset:0;box-shadow:0 0 0 .12cqh #0008,0 7px 18px #0007;cursor:pointer;transition:transform .1s ease,box-shadow .1s ease; }
     .shutter:active { transform:scale(.92);box-shadow:0 0 0 .12cqh #0008,inset 0 2px 4px #bbb,0 3px 10px #0007; }
     .bottombar { position:absolute; z-index:4; left:8%; right:8%; bottom:var(--safe-bottom); height:5.3cqh; display:flex;align-items:center;justify-content:space-between; }
-    .bottombar::before { content:"";position:absolute;z-index:-1;left:-14vw;right:-14vw;top:-1.8cqh;bottom:calc(0px - var(--safe-bottom));border-top:1px solid #ffffff12;background:linear-gradient(180deg,#00000025,#00000012 55%,#00000008);backdrop-filter:blur(6px) saturate(1.2);-webkit-backdrop-filter:blur(6px) saturate(1.2); }
+    .bottombar::before { content:"";position:absolute;z-index:-1;left:-14vw;right:-14vw;top:-1.8cqh;bottom:calc(0px - var(--safe-bottom));border-top:1px solid #ffffff12;background:linear-gradient(180deg,#00000055,#00000040 55%,#00000024);backdrop-filter:blur(6px) saturate(1.2);-webkit-backdrop-filter:blur(6px) saturate(1.2); }
     .modes { position:absolute;left:50%;transform:translateX(-50%);height:5.15cqh;width:min(51cqh,58vw);display:flex;align-items:center;justify-content:space-around;border:1px solid #ffffff19;border-radius:40px;background:linear-gradient(135deg,#ffffff1b,#ffffff0a 55%,#00000020);color:#c8c8cc;text-transform:uppercase;font-size:1.25cqh;box-shadow:inset 0 1px 1px #ffffff19,0 5px 15px #0003;backdrop-filter:blur(24px) saturate(1.7);-webkit-backdrop-filter:blur(24px) saturate(1.7); }
     .modes span { position:relative;z-index:1;display:grid;place-items:center;flex:1;height:4.4cqh;cursor:pointer; }
     .modes .active { color:#f5d21a;text-shadow:0 0 12px #f5d21a55; }
@@ -144,7 +144,7 @@
       <button data-zoom="5" aria-label="5 times zoom">5</button>
     </div>
     <div class="controls">
-      <button class="side-control left" id="portrait" aria-label="Portrait aperture">ƒ</button>
+      <button class="side-control left" id="portrait" aria-label="Portrait aperture"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M12 12c-2.5-2.1-5.6-1.4-5.7.6-.1 1.6 1.6 2.5 3.1 1.7-1.1 1.5-.3 3.1 1.3 3.1.9 0 1.4-.7 1.3-1.8.1 1.1.7 1.8 1.6 1.8 1.5 0 2.3-1.6 1.2-3.1 1.5.8 3.2-.1 3.1-1.7-.1-2-3.2-2.7-5.7-.6Z" fill="currentColor" stroke="none"/><path d="M12 11.7V7.4" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
       <button class="shutter" id="capture" aria-label="Take photo"></button>
     </div>
     <footer class="bottombar">

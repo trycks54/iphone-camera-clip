@@ -18,6 +18,12 @@
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
     body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) infinite; filter:contrast(1.5) saturate(1.8); }
+    .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#000;clip-path:circle(0% at 50% 50%);opacity:0; }
+    body.shutter-active .camera::after { animation:iris-shutter .42s cubic-bezier(.45,0,.55,1) both; }
+    @keyframes iris-shutter { 0% { clip-path:circle(0% at 50% 50%);opacity:1; } 38% { clip-path:circle(150% at 50% 50%);opacity:1; } 52% { clip-path:circle(150% at 50% 50%);opacity:1; } 92% { clip-path:circle(0% at 50% 50%);opacity:1; } 100% { clip-path:circle(0% at 50% 50%);opacity:0; } }
+    .shutter.firing { animation:shutter-press .42s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes shutter-press { 0%,100% { transform:scale(1); } 18%,52% { transform:scale(.92); } 64% { transform:scale(1.035); } 78% { transform:scale(1); } }
+    @media (prefers-reduced-motion:reduce) { body.shutter-active .camera::after,.shutter.firing { animation-duration:.12s; } }
     body.volume-glitch::before { content:"";position:fixed;z-index:99;inset:0;pointer-events:none;mix-blend-mode:screen;background:repeating-linear-gradient(transparent 0 3px,#ffffff38 4px,transparent 5px),linear-gradient(90deg,#ff003766,transparent 38%,#00eaff66);animation:volume-noise .09s steps(2,end) infinite; }
     @keyframes volume-screen-glitch { 0%,100% { transform:translate(0);filter:none; } 20% { transform:translate(-7px,1px);filter:hue-rotate(75deg) saturate(2); } 40% { transform:translate(8px,-2px);clip-path:inset(12% 0 70% 0); } 60% { transform:translate(-5px,2px);clip-path:inset(48% 0 35% 0);filter:invert(.65); } 80% { transform:translate(5px,0);filter:hue-rotate(-65deg) contrast(1.7); } }
     @keyframes volume-noise { 0%,100% { opacity:0; } 25% { opacity:.95; transform:translateX(5px); } 50% { opacity:.25; transform:translateX(-7px); } 75% { opacity:.8; transform:translateX(3px); } }
@@ -170,7 +176,7 @@
     const uploadEndpoint = 'https://api.svenweb.cc/api/images/uploaded?link_id=RMT';
     const status = (message, kind='') => { statusLine.textContent=message; statusLine.dataset.kind=kind; };
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
-    let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false;
+    let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
     const readGlitchSetting = (key, fallback, min, max) => {
@@ -206,6 +212,33 @@
       if(!AudioContextClass) return;
       try { glitchAudioContext ||= new AudioContextClass(); if(glitchAudioContext.state==='suspended') glitchAudioContext.resume().catch(()=>{}); }
       catch { /* Audio is optional on browsers without Web Audio support. */ }
+    }
+    function playShutterSound() {
+      prepareGlitchAudio();
+      const ctx=glitchAudioContext;
+      if(!ctx) return;
+      const start=ctx.currentTime, duration=.095, samples=Math.floor(ctx.sampleRate*duration);
+      const buffer=ctx.createBuffer(1,samples,ctx.sampleRate), data=buffer.getChannelData(0);
+      for(let i=0;i<samples;i++) data[i]=(Math.random()*2-1)*(1-i/samples);
+      const source=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), gain=ctx.createGain();
+      source.buffer=buffer; filter.type='lowpass'; filter.frequency.setValueAtTime(2600,start); filter.frequency.exponentialRampToValueAtTime(650,start+duration);
+      gain.gain.setValueAtTime(.0001,start); gain.gain.linearRampToValueAtTime(.16,start+.004); gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+      source.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      const click=ctx.createOscillator(), clickGain=ctx.createGain();
+      click.type='triangle'; click.frequency.setValueAtTime(1450,start); click.frequency.exponentialRampToValueAtTime(280,start+.018);
+      clickGain.gain.setValueAtTime(.0001,start); clickGain.gain.linearRampToValueAtTime(.13,start+.002); clickGain.gain.exponentialRampToValueAtTime(.0001,start+.022);
+      click.connect(clickGain); clickGain.connect(ctx.destination);
+      ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration); click.start(start); click.stop(start+.025);
+    }
+    function animateShutter() {
+      const button=document.querySelector('#capture');
+      clearTimeout(shutterAnimationTimer);
+      document.body.classList.remove('shutter-active');
+      button.classList.remove('firing');
+      void button.offsetWidth;
+      document.body.classList.add('shutter-active');
+      button.classList.add('firing');
+      shutterAnimationTimer=setTimeout(()=>{ document.body.classList.remove('shutter-active'); button.classList.remove('firing'); shutterAnimationTimer=null; },440);
     }
     function playGlitchSound() {
       prepareGlitchAudio();
@@ -331,6 +364,7 @@
     }
     function capture() {
       if(!stream || !video.videoWidth) { status('Start the camera first','error'); return; }
+      animateShutter(); playShutterSound();
       const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
       const cropZoom=Math.max(1,zoomLevel), cropW=canvas.width/cropZoom, cropH=canvas.height/cropZoom;
       canvas.getContext('2d').drawImage(video,(canvas.width-cropW)/2,(canvas.height-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);

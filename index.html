@@ -188,7 +188,7 @@
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
-    let standbyApiReceived=false, standbyPollTimer=null, standbyPollGeneration=0, standbyPollPending=false;
+    let standbyApiReceived=false, standbyPollTimer=null, standbyPollGeneration=0, standbyPollPending=false, standbyApiFingerprint=null, standbyApiHasBaseline=false;
     const readGlitchSetting = (key, fallback, min, max) => {
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
       return Number.isFinite(value)?Math.min(max,Math.max(min,value)):fallback;
@@ -265,22 +265,32 @@
     async function pollStandbyPhotoApi(generation=standbyPollGeneration) {
       if(!remoteStandbyActive||!auraEnvironment?.browser||standbyPollPending) return;
       standbyPollPending=true;
+      let fingerprint=null;
       try {
-        const response=await fetch(uploadEndpoint,{method:'HEAD',mode:'cors',cache:'no-store'});
+        const response=await fetch(uploadEndpoint,{method:'GET',mode:'cors',cache:'no-store'});
         const contentType=(response.headers.get('content-type')||'').toLowerCase();
-        const contentLength=Number(response.headers.get('content-length')||0);
-        if(generation===standbyPollGeneration&&remoteStandbyActive) standbyApiReceived=response.ok&&contentType.startsWith('image/')&&contentLength>0;
-      } catch(error) {
-        if(generation===standbyPollGeneration) standbyApiReceived=false;
-      } finally {
-        standbyPollPending=false;
-        if(generation===standbyPollGeneration) updateStandbyIndicator();
+        if(response.ok&&contentType.startsWith('image/')) {
+          const imageBytes=await response.arrayBuffer();
+          if(imageBytes.byteLength) {
+            const digest=await crypto.subtle.digest('SHA-256',imageBytes);
+            fingerprint=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
+          }
+        }
+      } catch(error) {}
+      if(generation===standbyPollGeneration&&remoteStandbyActive) {
+        if(standbyApiHasBaseline&&fingerprint!==null&&fingerprint!==standbyApiFingerprint) standbyApiReceived=true;
+        standbyApiFingerprint=fingerprint;
+        standbyApiHasBaseline=true;
       }
+      standbyPollPending=false;
+      if(generation===standbyPollGeneration) updateStandbyIndicator();
     }
     function startStandbyApiPolling() {
       clearInterval(standbyPollTimer);
       const generation=++standbyPollGeneration;
       standbyApiReceived=false;
+      standbyApiFingerprint=null;
+      standbyApiHasBaseline=false;
       pollStandbyPhotoApi(generation);
       standbyPollTimer=setInterval(()=>pollStandbyPhotoApi(generation),2000);
       updateStandbyIndicator();
@@ -290,6 +300,8 @@
       clearInterval(standbyPollTimer);
       standbyPollTimer=null;
       standbyApiReceived=false;
+      standbyApiFingerprint=null;
+      standbyApiHasBaseline=false;
       updateStandbyIndicator();
     }
     function updateStandbyIndicator() {

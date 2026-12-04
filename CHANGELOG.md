@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Embedded the reference shutter image directly in the camera stylesheet and added a visible ring fallback, fixing button visibility in App Clip and Aura Browser.
+
 - Uses the exact shutter button graphic cropped from the supplied reference in both App Clip and Aura Browser camera modes; shutter capture behavior is preserved.
 
 - Removed the top remote-control pill; hold the nine-dot camera control to enter standby.

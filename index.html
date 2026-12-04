@@ -291,7 +291,7 @@
       } catch(error) {}
       if(generation===standbyPollGeneration&&remoteStandbyActive) {
         if(fingerprint!==null) {
-          if(standbyApiHasBaseline&&fingerprint!==standbyApiFingerprint) standbyApiReceived=true;
+          if(standbyApiHasBaseline&&fingerprint!==standbyApiFingerprint) { standbyApiReceived=true; triggerPhotoReceivedHaptic(); }
           standbyApiFingerprint=fingerprint;
           standbyApiHasBaseline=true;
         } else if(!standbyApiHasBaseline) {
@@ -320,6 +320,15 @@
       standbyApiFingerprint=null;
       standbyApiHasBaseline=false;
       updateStandbyIndicator();
+    }
+    function triggerPhotoReceivedHaptic() {
+      try {
+        if(window.AuraKit?.haptics?.buzz) {
+          Promise.resolve(AuraKit.haptics.buzz(1.2,.9)).catch(()=>{ try { navigator.vibrate?.(1200); } catch(error) {} });
+          return;
+        }
+      } catch(error) {}
+      try { navigator.vibrate?.(1200); } catch(error) {}
     }
     function updateStandbyIndicator() {
       const indicator=document.querySelector('#standbyIndicator');

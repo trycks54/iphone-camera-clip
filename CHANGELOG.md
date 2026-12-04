@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Plays a long 1.2-second Aura haptic when standby polling detects a changed photo from the API; unchanged polling results do not vibrate.
+
 - Disabled browser pinch, double-tap, and page zoom while retaining the camera zoom buttons.
 
 - Raised shutter sound playback gain to about 40% and lengthened the screen blink from 0.14 to 0.20 seconds; device volume still does not control playback gain.

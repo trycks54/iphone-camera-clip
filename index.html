@@ -16,7 +16,7 @@
     .camera::before { content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--safe-top);pointer-events:none;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px); }
     #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000;pointer-events:none; }
     #viewfinder::-webkit-media-controls,#viewfinder::-webkit-media-controls-enclosure,#viewfinder::-webkit-media-controls-panel,#viewfinder::-webkit-media-controls-start-playback-button { display:none!important;-webkit-appearance:none; }
-    body.appclip-camera #viewfinder { inset:auto;top:50%;left:50%;right:auto;bottom:auto;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center; }
+    body.appclip-feed-rotated #viewfinder { inset:auto;top:50%;left:50%;right:auto;bottom:auto;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center; }
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
@@ -523,6 +523,20 @@
       } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
       finally { volumeWatchPending=false; updateStandbyIndicator(); }
     }
+    function syncAppClipCameraOrientation() {
+      if(!document.body.classList.contains('appclip-camera')) return;
+      const track=stream?.getVideoTracks()[0];
+      const settings=track?.getSettings?.()||{};
+      const sourceWidth=video.videoWidth||settings.width||0;
+      const sourceHeight=video.videoHeight||settings.height||0;
+      if(!sourceWidth||!sourceHeight) return;
+      const sourceIsLandscape=sourceWidth>sourceHeight;
+      const viewportIsLandscape=window.innerWidth>window.innerHeight;
+      document.body.classList.toggle('appclip-feed-rotated',sourceIsLandscape!==viewportIsLandscape);
+    }
+    video.addEventListener('loadedmetadata',syncAppClipCameraOrientation);
+    window.addEventListener('resize',syncAppClipCameraOrientation);
+    window.addEventListener('orientationchange',syncAppClipCameraOrientation);
     async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {
@@ -530,7 +544,7 @@
         const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
         if(remoteStandbyActive&&auraEnvironment?.browser) { nextStream.getTracks().forEach(track=>track.stop()); return; }
         stream=nextStream;
-        video.srcObject=stream; await video.play(); showCamera(); status('');
+        video.srcObject=stream; await video.play(); syncAppClipCameraOrientation(); showCamera(); status('');
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {
@@ -544,7 +558,7 @@
     function capture() {
       if(!stream || !video.videoWidth) { status('Start the camera first','error'); return; }
       animateShutter(); playShutterSound();
-      const rotateAppClipFrame=document.body.classList.contains('appclip-camera');
+      const rotateAppClipFrame=document.body.classList.contains('appclip-feed-rotated');
       const sourceWidth=video.videoWidth, sourceHeight=video.videoHeight;
       const canvas=document.createElement('canvas');
       canvas.width=rotateAppClipFrame?sourceHeight:sourceWidth;
@@ -645,10 +659,6 @@
         catch(error) { console.warn('Aura environment could not be detected:',error.message); }
       }
       document.body.classList.toggle('appclip-camera',!!env?.available&&!!env.appClip);
-      if(env?.available&&AuraKit?.orientation?.lock) {
-        try { await AuraKit.orientation.lock('portrait'); }
-        catch(error) { console.warn('Portrait orientation lock is unavailable:',error.message); }
-      }
       if(env?.browser) {
         connectAuraPeer(env);
         enterRemoteStandby();

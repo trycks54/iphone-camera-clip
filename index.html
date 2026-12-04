@@ -16,6 +16,7 @@
     .camera::before { content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--safe-top);pointer-events:none;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px); }
     #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000;pointer-events:none; }
     #viewfinder::-webkit-media-controls,#viewfinder::-webkit-media-controls-enclosure,#viewfinder::-webkit-media-controls-panel,#viewfinder::-webkit-media-controls-start-playback-button { display:none!important;-webkit-appearance:none; }
+    body.front-landscape-corrected #viewfinder { transform:rotate(180deg); }
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
@@ -190,6 +191,7 @@
     let previewTouchY = null, volumeWatcher = null, volumeQuitPending = false, glitchAudioContext = null;
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
+    let auraDeviceInfo=null, frontSensorLandscapeLeft=null, orientationSyncTimer=null;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
     let internetPeer=null, internetConnection=null, internetAppClipReady=false, internetPeerRole=null, internetPeerReady=false, internetConnectionPending=false, internetPeerRetryTimer=null, internetReconnectPending=false;
     const internetRoom=(new URLSearchParams(location.search).get('room')||'RMT').trim().toLowerCase();
@@ -522,6 +524,40 @@
       } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
       finally { volumeWatchPending=false; updateStandbyIndicator(); }
     }
+    function hasLandscapeLeftFrontSensor(deviceInfo) {
+      const modelName=String(deviceInfo?.modelName||'');
+      const modelIdentifier=String(deviceInfo?.modelIdentifier||'');
+      if(modelName&&!/,/.test(modelName)) {
+        if(!/iPhone/i.test(modelName)) return false;
+        return !/iPhone\s*(17|Air|18|19|20)\b/i.test(modelName);
+      }
+      const identifier=modelIdentifier||modelName;
+      const match=identifier.match(/^iPhone(\d+),/);
+      if(!match) return false;
+      return Number(match[1])<18;
+    }
+    async function syncFrontCameraOrientation() {
+      if(facing!=='user') {
+        document.body.classList.remove('front-landscape-corrected');
+        return;
+      }
+      try { if(window.AuraKit?.device) auraDeviceInfo=await AuraKit.device(); } catch(error) {}
+      if(frontSensorLandscapeLeft===null) frontSensorLandscapeLeft=hasLandscapeLeftFrontSensor(auraDeviceInfo);
+      const nativeOrientation=auraDeviceInfo?.screen?.orientation;
+      let landscapeRight=nativeOrientation==='landscapeRight';
+      if(!nativeOrientation||nativeOrientation==='unknown') {
+        const angle=Number(screen.orientation?.angle ?? window.orientation ?? 0);
+        landscapeRight=angle===270||angle===-90;
+      }
+      document.body.classList.toggle('front-landscape-corrected',frontSensorLandscapeLeft&&landscapeRight);
+    }
+    function scheduleFrontCameraOrientationSync() {
+      clearTimeout(orientationSyncTimer);
+      orientationSyncTimer=setTimeout(()=>{ if(stream&&facing==='user') syncFrontCameraOrientation(); },160);
+    }
+    window.addEventListener('orientationchange',scheduleFrontCameraOrientationSync);
+    window.addEventListener('resize',scheduleFrontCameraOrientationSync);
+    screen.orientation?.addEventListener?.('change',scheduleFrontCameraOrientationSync);
     async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {
@@ -529,7 +565,7 @@
         const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
         if(remoteStandbyActive&&auraEnvironment?.browser) { nextStream.getTracks().forEach(track=>track.stop()); return; }
         stream=nextStream;
-        video.srcObject=stream; await video.play(); showCamera(); status('');
+        video.srcObject=stream; await video.play(); await syncFrontCameraOrientation(); showCamera(); status('');
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {

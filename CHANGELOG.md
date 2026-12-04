@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Corrected front-camera orientation per iPhone sensor layout: apply 180° only on the opposite landscape side for older landscape-left front sensors; never mirror the video.
+
 - Removed forced front-camera rotation and mirroring; the App Clip preview and captures now retain the camera stream’s native orientation.
 
 

@@ -4,7 +4,9 @@
 
 ### Updated
 
-- Embedded the reference shutter image directly in the camera stylesheet and added a visible ring fallback, fixing button visibility in App Clip and Aura Browser.
+- Raised shutter sound playback gain to about 40% and lengthened the screen blink from 0.14 to 0.20 seconds; device volume still does not control playback gain.
+
+- Keeps the shutter graphic backed by a CSS drawn button, so the control remains visible if the reference image fails to load.
 
 - Uses the exact shutter button graphic cropped from the supplied reference in both App Clip and Aura Browser camera modes; shutter capture behavior is preserved.
 

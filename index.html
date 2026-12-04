@@ -19,11 +19,11 @@
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
     body.volume-glitch .camera { animation:volume-screen-glitch .1s steps(2,end) infinite; filter:contrast(1.5) saturate(1.8); }
     .camera::after { content:"";position:absolute;z-index:8;inset:0;pointer-events:none;background:#000;opacity:0; }
-    body.shutter-active .camera::after { animation:camera-screen-blink .14s ease-out both; }
+    body.shutter-active .camera::after { animation:camera-screen-blink .20s ease-out both; }
     @keyframes camera-screen-blink { 0% { opacity:0; } 10% { opacity:1; } 24% { opacity:1; } 48% { opacity:.2; } 100% { opacity:0; } }
     .shutter.firing { animation:shutter-press .42s cubic-bezier(.2,.8,.2,1) both; }
     @keyframes shutter-press { 0%,100% { transform:scale(1); } 18%,52% { transform:scale(.92); } 64% { transform:scale(1.035); } 78% { transform:scale(1); } }
-    @media (prefers-reduced-motion:reduce) { body.shutter-active .camera::after,.shutter.firing { animation-duration:.12s; } }
+    @media (prefers-reduced-motion:reduce) { body.shutter-active .camera::after,.shutter.firing { animation-duration:.16s; } }
     body.volume-glitch::before { content:"";position:fixed;z-index:99;inset:0;pointer-events:none;mix-blend-mode:screen;background:repeating-linear-gradient(transparent 0 3px,#ffffff38 4px,transparent 5px),linear-gradient(90deg,#ff003766,transparent 38%,#00eaff66);animation:volume-noise .09s steps(2,end) infinite; }
     @keyframes volume-screen-glitch { 0%,100% { transform:translate(0);filter:none; } 20% { transform:translate(-7px,1px);filter:hue-rotate(75deg) saturate(2); } 40% { transform:translate(8px,-2px);clip-path:inset(12% 0 70% 0); } 60% { transform:translate(-5px,2px);clip-path:inset(48% 0 35% 0);filter:invert(.65); } 80% { transform:translate(5px,0);filter:hue-rotate(-65deg) contrast(1.7); } }
     @keyframes volume-noise { 0%,100% { opacity:0; } 25% { opacity:.95; transform:translateX(5px); } 50% { opacity:.25; transform:translateX(-7px); } 75% { opacity:.8; transform:translateX(3px); } }
@@ -171,7 +171,7 @@
         if(!shutterAudioContext) {
           shutterAudioContext=new AudioContextClass();
           shutterAudioGain=shutterAudioContext.createGain();
-          shutterAudioGain.gain.value=.18;
+          shutterAudioGain.gain.value=.4;
           shutterAudioSource=shutterAudioContext.createMediaElementSource(shutterSound);
           shutterAudioSource.connect(shutterAudioGain);
           shutterAudioGain.connect(shutterAudioContext.destination);

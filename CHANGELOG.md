@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Corrected the front-camera orientation in landscape and applied the same rotation to captured photos.
+
 - Hides iOS WebKit’s center video playback controls on the live camera preview while keeping inline autoplay.
 
 - Added PeerJS/WebRTC as an internet backup for cross-distance remote triggers; Bluetooth remains primary, and Aura Browser still starts in standby.

@@ -16,6 +16,7 @@
     .camera::before { content:"";position:absolute;z-index:3;top:0;left:0;right:0;height:var(--safe-top);pointer-events:none;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px); }
     #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000;pointer-events:none; }
     #viewfinder::-webkit-media-controls,#viewfinder::-webkit-media-controls-enclosure,#viewfinder::-webkit-media-controls-panel,#viewfinder::-webkit-media-controls-start-playback-button { display:none!important;-webkit-appearance:none; }
+    body.front-landscape #viewfinder { transform:rotate(180deg); }
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
@@ -522,6 +523,13 @@
       } catch(error) { console.warn('Aura volume trigger is unavailable:',error.message); }
       finally { volumeWatchPending=false; updateStandbyIndicator(); }
     }
+    function syncFrontLandscapeCorrection() {
+      const landscape=window.matchMedia?.('(orientation: landscape)').matches ?? window.innerWidth>window.innerHeight;
+      document.body.classList.toggle('front-landscape',facing==='user'&&landscape);
+    }
+    window.addEventListener('orientationchange',syncFrontLandscapeCorrection);
+    window.addEventListener('resize',syncFrontLandscapeCorrection);
+    screen.orientation?.addEventListener?.('change',syncFrontLandscapeCorrection);
     async function startCamera() {
       if (!navigator.mediaDevices?.getUserMedia) { status('Camera requires HTTPS or a supported browser', 'error'); return; }
       try {
@@ -529,7 +537,7 @@
         const nextStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
         if(remoteStandbyActive&&auraEnvironment?.browser) { nextStream.getTracks().forEach(track=>track.stop()); return; }
         stream=nextStream;
-        video.srcObject=stream; await video.play(); showCamera(); status('');
+        video.srcObject=stream; syncFrontLandscapeCorrection(); await video.play(); showCamera(); status('');
       } catch(e) { status(e.name==='NotAllowedError'?'Camera access was declined':'Unable to start camera', 'error'); }
     }
     async function upload(blob, name='capture.jpg') {
@@ -545,7 +553,9 @@
       animateShutter(); playShutterSound();
       const canvas=document.createElement('canvas'); canvas.width=video.videoWidth; canvas.height=video.videoHeight;
       const cropZoom=Math.max(1,zoomLevel), cropW=canvas.width/cropZoom, cropH=canvas.height/cropZoom;
-      canvas.getContext('2d').drawImage(video,(canvas.width-cropW)/2,(canvas.height-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);
+      const context=canvas.getContext('2d');
+      if(document.body.classList.contains('front-landscape')) { context.translate(canvas.width,canvas.height); context.rotate(Math.PI); }
+      context.drawImage(video,(canvas.width-cropW)/2,(canvas.height-cropH)/2,cropW,cropH,0,0,canvas.width,canvas.height);
       canvas.toBlob(blob=>{
         if(!blob) return status('Could not capture photo','error');
         if(latestUrl) URL.revokeObjectURL(latestUrl);

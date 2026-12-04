@@ -17,6 +17,7 @@
     #viewfinder { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000;pointer-events:none; }
     #viewfinder::-webkit-media-controls,#viewfinder::-webkit-media-controls-enclosure,#viewfinder::-webkit-media-controls-panel,#viewfinder::-webkit-media-controls-start-playback-button { display:none!important;-webkit-appearance:none; }
     body.appclip-feed-rotated #viewfinder { inset:auto;top:50%;left:50%;right:auto;bottom:auto;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center; }
+    body.appclip-feed-rotated.appclip-front-feed #viewfinder { transform:translate(-50%,-50%) rotate(-90deg); }
     #still { display:none; position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#000; }
     body.photo-preview #still { z-index:6; object-fit:contain; }
     body.photo-preview .shade,body.photo-preview .grid,body.photo-preview .topbar,body.photo-preview .zoom,body.photo-preview .controls,body.photo-preview .bottombar,body.photo-preview .status { display:none; }
@@ -532,6 +533,7 @@
       if(!sourceWidth||!sourceHeight) return;
       const sourceIsLandscape=sourceWidth>sourceHeight;
       const viewportIsLandscape=window.innerWidth>window.innerHeight;
+      document.body.classList.toggle('appclip-front-feed',facing==='user');
       document.body.classList.toggle('appclip-feed-rotated',sourceIsLandscape!==viewportIsLandscape);
     }
     video.addEventListener('loadedmetadata',syncAppClipCameraOrientation);
@@ -568,7 +570,7 @@
       const context=canvas.getContext('2d');
       if(rotateAppClipFrame) {
         context.translate(canvas.width/2,canvas.height/2);
-        context.rotate(Math.PI/2);
+        context.rotate(facing==='user'?-Math.PI/2:Math.PI/2);
         context.drawImage(video,sourceX,sourceY,cropW,cropH,-cropW/2,-cropH/2,cropW,cropH);
       } else {
         context.drawImage(video,sourceX,sourceY,cropW,cropH,0,0,canvas.width,canvas.height);

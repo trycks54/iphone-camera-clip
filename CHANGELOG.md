@@ -5,7 +5,7 @@
 ### Updated
 
 - Kept normal phone rotation enabled. The App Clip now rotates its live feed only when the camera stream and screen orientations differ, for both front and rear cameras; captured images use the same orientation. Aura Browser camera rendering is unchanged.
-- Corrected the App Clip front-camera clockwise landscape transition to follow the screen orientation; rear-camera behavior is unchanged.
+- Mirrored the front-camera live preview and captured photos, while retaining the rear camera’s existing orientation behavior.
 
 ## 2026-12-04
 

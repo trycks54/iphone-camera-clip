@@ -4,7 +4,8 @@
 
 ### Updated
 
-- Corrected the front-camera orientation in landscape and applied the same rotation to captured photos.
+- Removed forced front-camera rotation and mirroring; the App Clip preview and captures now retain the camera stream’s native orientation.
+
 
 - Hides iOS WebKit’s center video playback controls on the live camera preview while keeping inline autoplay.
 

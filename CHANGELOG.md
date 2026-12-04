@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05
+
+### Updated
+
+- Locked the shared camera interface to portrait in Aura Browser and the App Clip, so the controls and live view stay fixed when the phone is turned sideways.
+
 ## 2026-12-04
 
 ### Updated

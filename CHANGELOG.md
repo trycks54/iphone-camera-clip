@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Hides iOS WebKit’s center video playback controls on the live camera preview while keeping inline autoplay.
+
 - Added PeerJS/WebRTC as an internet backup for cross-distance remote triggers; Bluetooth remains primary, and Aura Browser still starts in standby.
 
 - Added PeerJS/WebRTC internet backup for remote App Clip control: Bluetooth stays primary, and internet signaling pairs devices by shared `?room=` (defaults to `RMT`).

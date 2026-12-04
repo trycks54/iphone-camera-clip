@@ -5,6 +5,7 @@
 ### Updated
 
 - Locked the shared camera interface to portrait in Aura Browser and the App Clip, so the controls and live view stay fixed when the phone is turned sideways.
+- Corrected the App Clip camera stream orientation for both front and rear cameras, and saved captured images in matching portrait orientation. Aura Browser camera rendering is unchanged.
 
 ## 2026-12-04
 

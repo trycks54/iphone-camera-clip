@@ -154,6 +154,7 @@
     </section>
   </div>
   <script src="https://cdn.jsdelivr.net/gh/splitter77/aura_framework@d940110cf802cbec2339a5976a1dad3cb83d17de/aurakit.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script>
     const video = document.querySelector('#viewfinder');
     const still = document.querySelector('#still');
@@ -189,6 +190,15 @@
     let volumeTriggerDelayTimer = null, glitchCloseTimer = null, switchHoldTimer = null, switchHoldFired = false, volumeWatchPending = false, shutterAnimationTimer = null;
     let auraEnvironment = null, auraLink = null, remotePhotoOpen = false, remotePeerId = null, remoteStandbyActive = false;
     const remotePeers = new Map(), remoteReadyPeers = new Set();
+    let internetPeer=null, internetConnection=null, internetAppClipReady=false, internetPeerRole=null, internetPeerReady=false, internetConnectionPending=false, internetPeerRetryTimer=null, internetReconnectPending=false;
+    const internetRoom=(new URLSearchParams(location.search).get('room')||'RMT').trim().toLowerCase();
+    function internetPeerIds() {
+      let hash=2166136261;
+      for(let i=0;i<internetRoom.length;i++) hash=Math.imul(hash^internetRoom.charCodeAt(i),16777619);
+      const key=(hash>>>0).toString(36);
+      return {browser:`iphone-camera-${key}-browser`,appClip:`iphone-camera-${key}-clip`};
+    }
+    const internetIds=internetPeerIds();
     let standbyApiReceived=false, standbyPollTimer=null, standbyPollGeneration=0, standbyPollPending=false, standbyApiFingerprint=null, standbyApiHasBaseline=false;
     const readGlitchSetting = (key, fallback, min, max) => {
       const saved=localStorage.getItem(key), value=saved===null?fallback:Number(saved);
@@ -265,8 +275,12 @@
       ctx.resume().catch(()=>{}); source.start(start); source.stop(start+duration);
     }
     function publishRemotePhotoState() {
-      if(!auraEnvironment?.appClip || !auraLink?.connected) return;
-      auraLink.send('camera-preview',{open:document.body.classList.contains('photo-preview')&&!volumeQuitPending}).catch(()=>{});
+      if(!auraEnvironment?.appClip) return;
+      const state={open:document.body.classList.contains('photo-preview')&&!volumeQuitPending};
+      if(auraLink?.connected) auraLink.send('camera-preview',state).catch(()=>{});
+      if(internetConnection?.open) {
+        try { internetConnection.send({type:'camera-preview',...state}); } catch(error) {}
+      }
     }
     async function pollStandbyPhotoApi(generation=standbyPollGeneration) {
       if(!remoteStandbyActive||!auraEnvironment?.browser||standbyPollPending) return;
@@ -345,15 +359,18 @@
       const isAuraBrowser=!!auraEnvironment?.available&&!!auraEnvironment.browser;
       dock.classList.toggle('hidden',!isAuraBrowser);
       if(!isAuraBrowser) { remoteStandbyActive=false; document.body.classList.remove('remote-standby'); }
-      const connected=!!auraLink?.connected;
+      const bluetoothConnected=!!auraLink?.connected;
       const selectedIsReady=!!remotePeerId&&remoteReadyPeers.has(remotePeerId);
+      const internetConnected=!!internetConnection?.open;
+      const internetIsReady=internetConnected&&internetAppClipReady;
+      const connected=bluetoothConnected||internetConnected;
       const peerOptions=[...remotePeers].map(([id,name])=>new Option(`${name} · ${id.slice(-4)}`,id));
       peerPicker.classList.toggle('hidden',remotePeers.size<2);
       peerPicker.replaceChildren(...peerOptions.map(option=>option.cloneNode(true)));
       if(remotePeerId&&remotePeers.has(remotePeerId)) peerPicker.value=remotePeerId;
-      remotePhotoOpen=selectedIsReady;
-      button.disabled=!(connected&&selectedIsReady);
-      label.textContent=!connected?'Waiting for App Clip':selectedIsReady?'Photo ready':remotePeers.size?'Open a photo on selected App Clip':'Waiting for App Clip';
+      remotePhotoOpen=selectedIsReady||internetIsReady;
+      button.disabled=!(bluetoothConnected&&selectedIsReady||internetIsReady);
+      label.textContent=remotePhotoOpen?'Photo ready':connected?'Open a photo on selected App Clip':'Waiting for App Clip';
       updateStandbyIndicator();
       syncVolumeTrigger();
     }
@@ -395,8 +412,75 @@
         },glitchSettings.duration*1000);
       },glitchSettings.delay*1000);
     }
+    function attachInternetConnection(connection,env) {
+      const previous=internetConnection;
+      internetConnection=connection;
+      internetAppClipReady=false;
+      if(previous&&previous!==connection) { try { previous.close(); } catch(error) {} }
+      let opened=false;
+      const onOpen=()=>{
+        if(opened) return;
+        opened=true;
+        internetConnectionPending=false;
+        if(env.appClip) publishRemotePhotoState();
+        updateRemoteControl();
+      };
+      connection.on('open',onOpen);
+      connection.on('data',message=>{
+        if(!message||typeof message!=='object') return;
+        if(env.appClip&&message.type==='remote-trigger') beginGlitchSequence();
+        if(!env.appClip&&message.type==='camera-preview') {
+          internetAppClipReady=!!message.open;
+          updateRemoteControl();
+        }
+      });
+      connection.on('close',()=>{
+        if(internetConnection===connection) {
+          internetConnection=null;
+          internetAppClipReady=false;
+          internetConnectionPending=false;
+          updateRemoteControl();
+        }
+      });
+      connection.on('error',error=>{
+        internetConnectionPending=false;
+        console.warn('Internet backup connection error:',error.message||error);
+        updateRemoteControl();
+      });
+      if(connection.open) onOpen();
+    }
+    function connectInternetAppClip() {
+      if(internetPeerRole!=='appClip'||!internetPeerReady||!internetPeer||internetPeer.destroyed||internetConnection?.open||internetConnectionPending) return;
+      internetConnectionPending=true;
+      try { attachInternetConnection(internetPeer.connect(internetIds.browser,{reliable:true}),auraEnvironment); }
+      catch(error) { internetConnectionPending=false; console.warn('Internet backup could not connect:',error.message); }
+      setTimeout(()=>{ if(!internetConnection?.open) internetConnectionPending=false; },9000);
+    }
+    function startInternetBackup(env) {
+      if(!env?.available||(!env.browser&&!env.appClip)||internetPeerRole) return;
+      internetPeerRole=env.browser?'browser':'appClip';
+      if(!window.Peer) { console.warn('PeerJS is unavailable; Bluetooth remains active.'); return; }
+      try {
+        const peerId=internetIds[internetPeerRole];
+        internetPeer=new window.Peer(peerId,{debug:0});
+        internetPeer.on('open',()=>{ internetPeerReady=true; internetReconnectPending=false; if(env.appClip) connectInternetAppClip(); updateRemoteControl(); });
+        internetPeer.on('connection',connection=>{ if(env.browser) attachInternetConnection(connection,env); else connection.close(); });
+        internetPeer.on('disconnected',()=>{ internetPeerReady=false; updateRemoteControl(); });
+        internetPeer.on('error',error=>{ console.warn('Internet backup signaling error:',error.message||error); updateRemoteControl(); });
+        internetPeerRetryTimer=setInterval(()=>{
+          if(!internetPeer||internetPeer.destroyed) return;
+          if(internetPeer.disconnected&&!internetReconnectPending) {
+            internetReconnectPending=true;
+            try { internetPeer.reconnect(); } catch(error) { internetReconnectPending=false; }
+            setTimeout(()=>{ internetReconnectPending=false; },5000);
+          }
+          if(env.appClip) connectInternetAppClip();
+        },5000);
+      } catch(error) { internetPeerRole=null; console.warn('Internet backup could not start:',error.message); }
+    }
     function connectAuraPeer(env) {
       auraEnvironment=env;
+      startInternetBackup(env);
       if(!env.available) { updateRemoteControl(); return; }
       try {
         auraLink=AuraKit.link({name:env.appClip?'Camera App Clip':'Camera Browser'});
@@ -410,9 +494,16 @@
       } catch(error) { console.warn('Aura peer link is unavailable:',error.message); updateRemoteControl(); }
     }
     async function triggerRemoteAppClip() {
-      if(!auraLink?.connected||!remotePhotoOpen||!remotePeerId) return;
-      try { await auraLink.send('remote-trigger',{requestedAt:Date.now()},{to:remotePeerId}); }
-      catch(error) { console.warn('Unable to send remote trigger:',error.message); }
+      if(!remotePhotoOpen) return;
+      const bluetoothReady=!!auraLink?.connected&&!!remotePeerId&&remoteReadyPeers.has(remotePeerId);
+      if(bluetoothReady) {
+        try { if(await auraLink.send('remote-trigger',{requestedAt:Date.now()},{to:remotePeerId})) return; }
+        catch(error) { console.warn('Bluetooth trigger failed; trying internet backup:',error.message); }
+      }
+      if(internetConnection?.open&&internetAppClipReady) {
+        try { internetConnection.send({type:'remote-trigger',requestedAt:Date.now()}); }
+        catch(error) { console.warn('Internet remote trigger failed:',error.message); }
+      }
     }
     async function syncVolumeTrigger() {
       if(!window.AuraKit||volumeWatchPending) return;

@@ -13,7 +13,7 @@ A static, mobile-first camera page styled after the supplied iPhone Camera refer
 - Uploads each captured JPEG immediately to the configured API.
 - Opens the latest captured photo full-screen from the lower-left thumbnail. Swipe down to return to the camera.
 - In AuraClip, either hardware volume button starts the configured visual glitch and synthesized static effect, then asks AuraKit to close the App Clip.
-- In Aura Browser, enter **STANDBY** to get a dedicated remote-control screen. When the selected App Clip has a full-screen photo open, either physical volume button triggers it; an on-screen trigger is also available.
+- In Aura Browser, launch into **STANDBY**. When an App Clip has a full-screen photo open, either physical volume button triggers it through Bluetooth when connected, with an automatic internet backup.
 - Glitch delay and duration are adjustable with the hidden timing settings and persist on the device.
 - Adjusts the camera layout to the available screen size and orientation.
 
@@ -27,11 +27,15 @@ On launch, the page requests camera access first. When running as an allowed Aur
 
 The Browser phone’s volume buttons are armed only in Standby mode while the selected App Clip has a full-screen photo open. The page must stay in the foreground. The remote trigger uses the Aura Bluetooth link; both pages must remain open and connected, and Bluetooth must be enabled and allowed for the App Clip to close after its glitch.
 
-### Remote trigger between different Aura users
+### Remote trigger and internet backup
 
-AuraKit's default pairing only links the App Clip to the Aura Browser that opened it. To connect a different user's Aura Browser, open this page in Aura Browser and the App Clip with the same AuraKit room code in the URL, for example `?room=your-private-room-code`. Use a hard-to-guess code and share it only with the intended user. The browser lists connected App Clips; select the intended device, open a photo on it, and tap **TRIGGER**. Both pages must remain open and connected over Bluetooth. AuraKit room codes are pairing identifiers, not authentication credentials.
+AuraKit Bluetooth remains the primary connection. The app also opens a PeerJS/WebRTC connection as a backup, so the Aura Browser and App Clip can pair over the internet when Bluetooth is unavailable. The browser volume buttons are armed only in Standby while the App Clip has a full-screen photo open. The browser sends the volume trigger over Bluetooth first when that peer is ready, then uses the internet connection if Bluetooth is not ready.
 
-AuraKit is loaded from a pinned version of the [AuraKit repository](https://github.com/splitter77/aura_framework) via jsDelivr.
+Both devices must use the same room code. The default is `RMT`; add the same `?room=your-private-room-code` to both URLs to isolate your pair or avoid room collisions. Use a hard-to-guess room value and share it only with the intended person. A room code is a pairing identifier, not authentication.
+
+PeerJS Cloud provides signaling. After peers connect, trigger messages travel directly between phones over WebRTC; they do not send photos through PeerJS. PeerJS's default STUN setup can fail on restrictive symmetric NATs, and this app does not configure a TURN relay, so some networks may still prevent the backup connection. See the [PeerJS FAQ](https://peerjs.com/client/faq) and [PeerServer Cloud docs](https://peerjs.com/server/cloud).
+
+PeerJS client v1.5.5 (MIT) loads from [jsDelivr](https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js). AuraKit loads from a pinned version of the [AuraKit repository](https://github.com/splitter77/aura_framework) via jsDelivr.
 
 ## Photo upload API
 

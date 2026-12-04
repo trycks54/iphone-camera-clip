@@ -4,6 +4,10 @@
 
 ### Updated
 
+- Added PeerJS/WebRTC as an internet backup for cross-distance remote triggers; Bluetooth remains primary, and Aura Browser still starts in standby.
+
+- Added PeerJS/WebRTC internet backup for remote App Clip control: Bluetooth stays primary, and internet signaling pairs devices by shared `?room=` (defaults to `RMT`).
+
 - Plays a long 1.2-second Aura haptic when standby polling detects a changed photo from the API; unchanged polling results do not vibrate.
 
 - Disabled browser pinch, double-tap, and page zoom while retaining the camera zoom buttons.

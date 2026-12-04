@@ -4,6 +4,8 @@
 
 ### Updated
 
+- Disabled browser pinch, double-tap, and page zoom while retaining the camera zoom buttons.
+
 - Raised shutter sound playback gain to about 40% and lengthened the screen blink from 0.14 to 0.20 seconds; device volume still does not control playback gain.
 
 - Keeps the shutter graphic backed by a CSS drawn button, so the control remains visible if the reference image fails to load.
